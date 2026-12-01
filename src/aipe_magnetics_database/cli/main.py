@@ -54,6 +54,21 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--json", action="store_true")
     p = c.add_parser("get"); p.add_argument("core"); p.add_argument("--json", action="store_true")
 
+    v = sub.add_parser("view", help="design view: quantities a design needs, with status, units and provenance").add_subparsers(dest="action", required=True)
+    p = v.add_parser("materials", help="status per quantity of every material that passes the filters")
+    p.add_argument("--query"); p.add_argument("--manufacturer"); p.add_argument("--class", dest="material_class"); p.add_argument("--source")
+    p.add_argument("--has", action="append", help="quantity that must be present (repeatable), e.g. loss_model")
+    p.add_argument("--use", action="append", help="use that must be complete (repeatable), e.g. core_loss_from_fitted_parameters")
+    p.add_argument("--loss-model", help="fitted-model architecture that must be stored, e.g. steinmetz"); p.add_argument("--json", action="store_true")
+    p = v.add_parser("material", help="design view of one material"); p.add_argument("material")
+    p = v.add_parser("cores", help="status per quantity of the cores that pass the filters")
+    p.add_argument("--query"); p.add_argument("--family"); p.add_argument("--manufacturer"); p.add_argument("--material")
+    p.add_argument("--kind", choices=["all", "shapes", "parts", "curated"], default="all"); p.add_argument("--has", action="append")
+    p.add_argument("--use", action="append"); p.add_argument("--limit", type=int, default=50); p.add_argument("--offset", type=int, default=0)
+    p.add_argument("--json", action="store_true")
+    p = v.add_parser("core", help="design view of one core"); p.add_argument("core")
+    v.add_parser("coverage", help="how many materials and cores have each quantity")
+
     ms = sub.add_parser("measurements", help="measurement tables").add_subparsers(dest="action", required=True)
     p = ms.add_parser("find"); p.add_argument("--material"); p.add_argument("--quantity"); p.add_argument("--data-class"); p.add_argument("--source")
     p.add_argument("--frequency", "-f", help="'100 kHz' or '50 kHz..200 kHz'"); p.add_argument("--temperature", "-t", help="'90 degC' or range")
@@ -157,6 +172,24 @@ def _dispatch(args: argparse.Namespace) -> int:  # noqa: C901 - flat command tab
                                   limit=args.limit, root=root), args, ["id", "name", "part_number", "manufacturer"])
         else:
             _print(api.get_core(args.core, root=root), args)
+        return 0
+    if args.command == "view":
+        if args.action == "materials":
+            rows = api.list_material_views(query=args.query, manufacturer=args.manufacturer, material_class=args.material_class, source=args.source,
+                                           has=args.has, use=args.use, loss_model=args.loss_model, root=root)
+            _print(rows if args.json else [r | {"lacking": ",".join(k for k, s in r["status"].items() if s != "present")} for r in rows],
+                   args, ["id", "name", "material_class", "lacking"])
+        elif args.action == "cores":
+            rows = api.list_core_views(query=args.query, family=args.family, manufacturer=args.manufacturer, material=args.material, kind=args.kind,
+                                       has=args.has, use=args.use, limit=args.limit, offset=args.offset, root=root)
+            _print(rows if args.json else [r | {"present": ",".join(k for k, s in r["status"].items() if s == "present")} for r in rows],
+                   args, ["id", "name", "kind", "present"])
+        elif args.action == "material":
+            _print(api.material_view(args.material, root=root), args)
+        elif args.action == "core":
+            _print(api.core_view(args.core, root=root), args)
+        else:
+            _print(api.view_coverage(root=root), args)
         return 0
     if args.command == "measurements":
         if args.action == "find":

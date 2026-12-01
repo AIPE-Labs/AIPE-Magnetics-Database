@@ -3,6 +3,15 @@
 
 ## Unreleased
 
+- **Design view** (`aipe_magnetics_database.view`; API `material_view`, `list_material_views`, `core_view`,
+  `list_core_views`, `view_coverage`; CLI `aipe-magnetics-db view ...`; MCP tools of the same names): for every material
+  and core, each quantity a design needs with a status (`present`, `partial`, `missing` with reason), units, provenance
+  and completeness per use, so a design tool can select on data availability. Read-only; nothing is computed, fitted or
+  derived; the curated catalogue and its typed accessors are unchanged. Coverage: 1,130 materials with saturation data,
+  789 with an initial permeability value, 596 with published fitted loss parameters (258 stating their frequency
+  range), 159 with core-loss tables. No MAS core has effective parameters (only the five curated TDK cores do);
+  1,904 of 2,294 shapes and 13,753 of 18,943 parts have complete nominal dimensions
+  ([docs/design-view.md](docs/design-view.md)).
 - **Hugging Face release `2cca63a2`** (2026-11-27, recorded in `data/huggingface.json`, 344 files verified): the first
   release published from `AIPE-Labs/AIPE-Magnetics-Database` to `AIPE-Labs/AIPE-Magnetics-Dataset`. The data are those
   of `485a5e9f`; the dataset card and the manifests carry the new repository and dataset addresses.

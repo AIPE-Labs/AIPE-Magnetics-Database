@@ -1,0 +1,196 @@
+# Design view
+
+The design view answers one question for every material and every core: *which of the quantities a magnetic design
+needs are stored here, and where do they come from?* A design tool can then select materials and cores by data
+availability instead of keeping a hand-picked list. It is read-only and available in the Python API, the CLI and the
+MCP server. It reads the whole store (1,164 canonical materials, 21,237 MAS cores) and the five curated datasheet cores.
+
+Nothing is computed. The view performs no loss prediction, fitting, interpolation or geometry derivation; it reports
+stored values and points to stored tables and fitted-model records. Fitted parameters are those a source published
+(`data_class: fitted_parameters`) and stay apart from measurements. The curated catalogue and its typed accessors
+(`aipe_magnetics_database.database`, `Catalog.default()`) are unchanged.
+
+## Interfaces
+
+| Python (`aipe_magnetics_database.api`) | CLI (`aipe-magnetics-db view ...`) | MCP tool |
+| --- | --- | --- |
+| `material_view(query)` | `material <name or id>` | `material_view` |
+| `list_material_views(query, manufacturer, material_class, source, has, use, loss_model)` | `materials [--has Q] [--use U] [--loss-model A] ...` | `list_material_views` (plus `limit`, `offset`) |
+| `core_view(query)` | `core <name, part number or id>` | `core_view` |
+| `list_core_views(query, family, manufacturer, material, kind, has, use, limit, offset)` | `cores [--kind all\|shapes\|parts\|curated] ...` | `list_core_views` |
+| `view_coverage()` | `coverage` | `view_coverage` |
+
+`has` names quantities that must be `present`; `use` names uses that must be complete; `loss_model` names a stored
+fitted-model architecture. Unknown names are rejected. The constants are in `aipe_magnetics_database.view`:
+`MATERIAL_QUANTITIES`, `CORE_QUANTITIES`, `MATERIAL_USES`, `CORE_USES`, `STATUSES`, `VIEW_ID`.
+
+```python
+import aipe_magnetics_database.api as db
+
+rows = db.list_material_views(use=["sizing"], loss_model="steinmetz")   # Bsat, mu_i, density and a Steinmetz record
+n87 = db.material_view("TDK N87")
+toroids = db.list_core_views(family="t", kind="parts", material="TDK N87", has=["dimensions"], limit=20)
+print(db.view_coverage()["materials"]["uses_complete"])
+```
+
+## Status of a quantity
+
+Every quantity is an object with `status`; any status other than `present` comes with `reason`.
+
+| status | meaning |
+| --- | --- |
+| `present` | stored with the conditions a design needs |
+| `partial` | stored, with a shortcoming named in `reason` |
+| `missing` | not stored; `reason` says why |
+| `not_applicable` | the quantity does not exist for this kind of record (a core shape has no material) |
+
+## Material view
+
+```text
+{ "view": "aipe.magnetics.design-view/0.1",
+  "id": "material.canonical-tdk-n87", "name": "TDK N87", "grade": "N87", "material_class": "ferrite_mnzn",
+  "quantities": { <quantity>: {"status": ..., ...}, ... },        # every name of MATERIAL_QUANTITIES, always
+  "uses": { <use>: {"complete": bool, "requires": [...], "lacking": [...]}, ... },
+  "provenance": { "typed_values_from": {"record", "source_id", "data_class", "license"},
+                  "members": [...], "evidence": [...], "quality": {...}, "note": "..." } }
+```
+
+Typed values are v0.2 objects, copied unchanged from the record named in `provenance.typed_values_from`:
+`{"value": {"value": 0.39, "unit": "T", "original": {...}}, "temperature": {"value": 373.15, "unit": "K"},
+"field": {...}, "source_ref": "evidence.<id>"}`. `source_ref` names an entry of `provenance.evidence`
+(reference, URL, version, licence, review status).
+
+| quantity | fields besides `status` | `present` when |
+| --- | --- | --- |
+| `saturation_flux_density` | `values`: list of typed points (T) with `temperature` and, where given, `field` | at least one point states its temperature (`partial` otherwise) |
+| `initial_permeability` | `value`: typed scalar | stored |
+| `permeability_data` | `vs_temperature`: typed points; `tables`: table pointers (initial, complex, amplitude permeability) | points or a retrievable table exist |
+| `loss_model` | `data_class` (`fitted_parameters`), `architectures`, `steinmetz_parameter_sets`, `models` | a parameter set states its fitted frequency range (`partial` otherwise) |
+| `core_loss_data` | `tables`: pointers to loss tables over frequency, flux density, temperature; `reference_points`: typed datasheet points | a retrievable table exists (`partial`: reference points only, or rows not retrievable) |
+| `loss_factor_data`, `bh_curve_data`, `permittivity_data` | `tables` | a retrievable table exists |
+| `curie_temperature`, `density`, `resistivity`, `coercivity`, `remanence`, `recommended_frequency_range` | `value` | stored |
+
+**Fitted loss parameters** come in two forms, kept apart:
+
+- `steinmetz_parameter_sets`: the typed sets of the curated catalogue (10 materials). SI form
+  `Pv [W/m^3] = k * f[Hz]^alpha * Bpk[T]^beta` with `k`, `alpha`, `beta`, fit `temperature`, `frequency_range`,
+  `flux_density_range`, `temperature_range`, `basis`, `fit_metrics` and `source_ref`.
+- `models`: the fitted-parameter records of a source (595 materials, all from OpenMagnetics MAS). Each has `id`,
+  `architecture` (`steinmetz`, `magnetics`, `micrometals`, `tdg`, `poco`, `roshen`), `equation` (text as published, with
+  units), `coefficients`, `validity` (`frequency_range` where the source states one), `source_id`, `license`, `flags`
+  and `verification`: "published by the source; not re-fitted or verified by AIPE". The MAS `steinmetz` form is
+  `Pv = k * f^alpha * Bpk^beta * (ct0 - ct1*T + ct2*T^2)` (f in Hz, B in T, T in degC) with one coefficient set per
+  frequency range (`minimumFrequency`, `maximumFrequency`); it is not the typed form above.
+
+**Table pointer**: `{"id", "quantity", "data_class", "source_id", "license", "row_count", "rows", "conditions",
+"flags"}`. `conditions` gives the covered ranges (`frequency` in Hz, `flux_density_peak` in T, `temperature` in K,
+`dc_bias_field` in A/m, each `{min, max, unit}`; `waveforms`). `rows` is `inline`, `local`, `huggingface` (in the pinned
+release; needs a download) or `unavailable`. Read rows with `get_table(id, ...)`. `data_class` tells measurements
+(`experimental_measurement`) from datasheet curves (`manufacturer_datasheet`).
+
+`list_material_views` returns one compact row per material: `id`, `name`, `material_class`, `status` (quantity ->
+status), `loss_model_architectures`, `uses` (use -> bool).
+
+## Core view
+
+```text
+{ "view": ..., "id": "core.mas-part-00001", "name": "E 100/60/28 - 3C90 - Ungapped", "part_number": "E100/60/28-3C90",
+  "kind": "part" | "shape" | "curated_core", "family": "e", "manufacturer": "Ferroxcube",
+  "shape": {"id": "core.mas-shape-00142", "name": "E 100/60/28"},      # parts only
+  "quantities": { ... every name of CORE_QUANTITIES ... }, "uses": { ... },
+  "provenance": {"source_id", "license", "data_class", "evidence": [...], "quality": {...}} }
+```
+
+| quantity | fields besides `status` |
+| --- | --- |
+| `effective_parameters` | `values`: `effective_area`, `effective_length`, `effective_volume`, `minimum_area` (typed, SI), `data_class`; only where a source publishes them |
+| `dimensions` | MAS: `unit` (`m`), `names` (all dimension letters of the record), `nominal_names`, `nominal` (letter -> m), `tolerance_range` (letter -> `{minimum_m, maximum_m}`), `shape_record`, `flags`. Curated: `names`, `values` (typed, AIPE outline names) |
+| `winding_window` | `values`: `window_area`, `bobbin_window_area`, `mean_turn_length` |
+| `mass` | `value` |
+| `material` | `materials`: `{record, canonical, name}` per material reference |
+| `gapping` | MAS parts: `gaps` (as published: `type`, `length` in m; an empty list is an ungapped set), `number_stacks`. Curated: `air_gap_options` |
+
+`dimensions` is `present` when every dimension letter of the record has a nominal value, and `partial` when some or
+all letters have tolerance bounds only (no midpoint is inferred). A part takes its dimensions from its shape.
+
+OpenMagnetics MAS publishes dimensions, not effective parameters, so `effective_parameters`, `winding_window` and
+`mass` are `missing` for all 21,237 MAS shapes and parts. This repository does not derive them; a design tool computes
+them from `dimensions`. **Check set:** only the five curated TDK cores carry datasheet effective parameters
+(`data_class: manufacturer_datasheet`): E 65/32/27, E 70/33/32, ETD 59/31/22, PM 87/70 and UU 93/152/30. That is all
+a design tool can test a computed Ae / le / Ve against from this repository.
+
+`list_core_views` returns `id`, `name`, `part_number`, `kind`, `family`, `manufacturer`, `source_id`,
+`dimension_names`, `nominal_dimension_names`, `status`, `uses`.
+
+## Uses
+
+`uses` states whether the quantities a named use needs are all `present`. The lists describe data availability only;
+they say nothing about the suitability of a material.
+
+| record | use | requires |
+| --- | --- | --- |
+| material | `saturation_check` | `saturation_flux_density` |
+| material | `inductance` | `initial_permeability` |
+| material | `sizing` | `saturation_flux_density`, `initial_permeability`, `density` |
+| material | `core_loss_from_fitted_parameters` | `loss_model` |
+| material | `core_loss_from_measured_tables` | `core_loss_data` |
+| core | `magnetic_circuit_from_effective_parameters` | `effective_parameters` |
+| core | `geometry_from_dimensions` | `dimensions` |
+| core | `winding_design` | `winding_window` |
+
+## Coverage of the current data
+
+`view_coverage()` returns, for materials and for curated cores, shapes and parts: `count`, per quantity the number of
+records per status, and `uses_complete`; `materials.loss_model_architectures`; and `cores.families` (per family:
+`shapes`, `shapes_with_complete_nominal_dimensions`, `parts`, `parts_with_complete_nominal_dimensions`,
+`curated_cores_with_datasheet_effective_parameters`, `nominal_dimension_sets`).
+
+Materials (1,164):
+
+| quantity | present | partial | missing |
+| --- | --- | --- | --- |
+| `saturation_flux_density` | 1,130 | 0 | 34 |
+| `initial_permeability` | 789 | 0 | 375 |
+| `permeability_data` | 430 | 0 | 734 |
+| `density` | 1,016 | 0 | 148 |
+| `loss_model` | 258 | 338 | 568 |
+| `core_loss_data` | 159 | 0 | 1,005 |
+| `bh_curve_data` | 217 | 81 | 866 |
+
+Stored loss-model architectures: `steinmetz` 258 materials, `magnetics` 131, `micrometals` 93, `tdg` 67, `poco` 48,
+`roshen` 10. The 338 `partial` entries are manufacturer-specific forms whose records state no fitted frequency range.
+674 materials are complete for `sizing`; 95 of them also have a `steinmetz` record, 344 a record of any architecture,
+and 30 a core-loss table.
+
+Cores, by family (MAS shapes and parts; a part has complete nominal dimensions when its shape has):
+
+| family | shapes | with complete nominal dimensions | parts | with complete nominal dimensions | curated cores with datasheet Ae, le, Ve |
+| --- | --- | --- | --- | --- | --- |
+| `t` (toroid) | 1,292 | 1,292 | 12,371 | 12,371 | 0 |
+| `e` | 106 | 31 | 1,999 | 463 | 2 |
+| `rm` | 45 | 0 | 653 | 0 | 0 |
+| `eq` | 48 | 43 | 651 | 574 | 0 |
+| `pq` | 38 | 8 | 638 | 23 | 0 |
+| `p` | 40 | 13 | 587 | 25 | 0 |
+| `etd` | 10 | 0 | 385 | 0 | 1 |
+| `ep` | 14 | 5 | 340 | 111 | 0 |
+| `planarE` | 14 | 0 | 314 | 0 | 0 |
+| `efd` | 6 | 0 | 204 | 0 | 0 |
+| `planarER` | 24 | 5 | 190 | 3 | 0 |
+| `lp` | 8 | 8 | 136 | 136 | 0 |
+| `er` | 21 | 2 | 130 | 4 | 0 |
+| `u` | 44 | 0 | 83 | 0 | 1 |
+| `ec` | 6 | 0 | 76 | 0 | 0 |
+| `epx` | 4 | 0 | 61 | 0 | 0 |
+| `pm` | 5 | 0 | 43 | 0 | 1 |
+| `c` | 124 | 124 | 37 | 37 | 0 |
+| `ur` | 15 | 0 | 20 | 0 | 0 |
+| `eer` | 7 | 0 | 12 | 0 | 0 |
+| `planarEL` | 15 | 0 | 7 | 0 | 0 |
+| `drum` | 182 | 179 | 4 | 4 | 0 |
+| `drumRing` | 91 | 91 | 2 | 2 | 0 |
+| `ui`, `ei`, `rs`, `ds`, `hs`, `epc`, `pqi`, `drumSemishielded`, `ut` (no parts) | 135 | 103 | 0 | 0 | 0 |
+| total | 2,294 | 1,904 | 18,943 | 13,753 | 5 |
+
+The 390 shapes without complete nominal dimensions have tolerance ranges for all (209) or some (181) letters. Families
+such as `rm`, `etd`, `efd`, `pm` and `u` have tolerance ranges only.

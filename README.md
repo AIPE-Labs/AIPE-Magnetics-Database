@@ -101,7 +101,7 @@ provenance notes before relying on any value.
 
 | Topic | Document |
 | --- | --- |
-| Python API, CLI and MCP tools | [docs/api.md](docs/api.md) |
+| Python API, CLI and MCP tools; design view | [docs/api.md](docs/api.md), [docs/design-view.md](docs/design-view.md) |
 | Data format and table layout | [docs/data-format.md](docs/data-format.md), [docs/data-standard-v0.2.md](docs/data-standard-v0.2.md) |
 | Sources investigated and integrated | [docs/source-catalogue.md](docs/source-catalogue.md), [docs/discovery-2026-11.md](docs/discovery-2026-11.md) |
 | Hugging Face dataset, publishing and pinned downloads | [docs/huggingface.md](docs/huggingface.md) |
