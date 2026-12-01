@@ -19,7 +19,7 @@ capabilities:
   - magnetics-measurement-query
   - magnetics-data-provenance
   - magnetics-data-mcp-server
-  - magnetics-agent-plugin
+  - magnetics-data-agent-plugin
 inputs:
   - name: magnetic-record
     description: "Magnetic record (schema 0.1.0 or 0.2.0) with explicit evidence and SI units."
@@ -57,7 +57,7 @@ tools:
     limitations: ["Local stdio transport only; read-only tools."]
   - id: claude-code
     name: Claude Code
-    capabilities: [magnetics-agent-plugin]
+    capabilities: [magnetics-data-agent-plugin]
     licence_class: free_proprietary
     optional: true
     interfaces: [cli]
@@ -66,7 +66,7 @@ tools:
     limitations: ["Host only; all data come from the Python package through the MCP server or CLI."]
   - id: codex-cli
     name: OpenAI Codex CLI
-    capabilities: [magnetics-agent-plugin]
+    capabilities: [magnetics-data-agent-plugin]
     licence_class: open_source
     optional: true
     interfaces: [cli]

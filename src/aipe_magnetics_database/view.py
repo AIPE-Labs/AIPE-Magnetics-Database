@@ -246,6 +246,8 @@ class DesignView:
                     q[name] |= {"status": "partial", "reason": f"not stored: {', '.join(lacking)}"}
             dims = (props.get("dimensions") or {}).get("values") or {}
             q["dimensions"] = ({"status": "present", "names": sorted(dims), "nominal_names": sorted(dims), "naming": "AIPE outline names",
+                                "basis": "datasheet outline values as transcribed; the record does not state whether a value is "
+                                         "nominal or a tolerance limit",
                                 "values": dims} if dims else _missing("no dimensions are stored"))
             q["mass"] = {"status": "present", "value": props["mass"]} if props.get("mass") else _missing("no mass is stored")
             gaps = props.get("air_gap_options") or []
