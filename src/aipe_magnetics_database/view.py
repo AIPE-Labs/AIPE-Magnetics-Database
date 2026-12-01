@@ -37,12 +37,13 @@ MATERIAL_TABLE_QUANTITIES = {
     "permittivity_data": ("complex_permittivity", "dielectric_properties"),
 }
 SCALARS = ("curie_temperature", "density", "resistivity", "coercivity", "remanence", "recommended_frequency_range")
-MATERIAL_QUANTITIES = ("saturation_flux_density", "permeability", "loss_model", *MATERIAL_TABLE_QUANTITIES, *SCALARS)
+MATERIAL_QUANTITIES = ("saturation_flux_density", "initial_permeability", "permeability_data", "loss_model", *MATERIAL_TABLE_QUANTITIES, *SCALARS)
 CORE_QUANTITIES = ("effective_parameters", "dimensions", "winding_window", "mass", "material", "gapping")
 
 MATERIAL_USES: dict[str, tuple[str, ...]] = {
     "saturation_check": ("saturation_flux_density",),
-    "inductance": ("permeability",),
+    "inductance": ("initial_permeability",),
+    "sizing": ("saturation_flux_density", "initial_permeability", "density"),
     "core_loss_from_fitted_parameters": ("loss_model",),
     "core_loss_from_measured_tables": ("core_loss_data",),
 }
@@ -153,16 +154,19 @@ class DesignView:
             if not any(p.get("temperature") for p in bsat):
                 q["saturation_flux_density"] |= {"status": "partial", "reason": "no value states its temperature"}
 
-        typed = {k: props[k] for k in ("initial_permeability", "permeability_vs_temperature") if props.get(k)}
-        q["permeability"] = self._tables_quantity(of(PERMEABILITY_TABLES), "permeability", typed)
-        if typed:
-            q["permeability"].pop("reason", None)
-            q["permeability"]["status"] = "present"
+        q["initial_permeability"] = ({"status": "present", "value": props["initial_permeability"]} if props.get("initial_permeability")
+                                     else _missing("no initial permeability value is stored (see permeability_data for curves)"))
+        points = {"vs_temperature": props["permeability_vs_temperature"]} if props.get("permeability_vs_temperature") else None
+        q["permeability_data"] = self._tables_quantity(of(PERMEABILITY_TABLES), "permeability", points)
+        if points:
+            q["permeability_data"].pop("reason", None)
+            q["permeability_data"]["status"] = "present"
 
         sets = props.get("steinmetz_parameter_sets") or []
         models = [{"id": r["id"], "architecture": r["properties"]["architecture"], "data_class": "fitted_parameters",
                    "equation": r["properties"]["inference_config"]["equation"], "coefficients": r["properties"]["inference_config"]["coefficients"],
                    "validity": r["properties"].get("validity"), "source_id": r["_source"], "license": r["license"],
+                   "verification": "published by the source; not re-fitted or verified by AIPE",
                    "flags": r.get("quality", {}).get("flags", [])} for r in self._models_of.get(canon["id"], [])]
         if not sets and not models:
             q["loss_model"] = _missing("no fitted loss-model parameters are published for this material by any integrated source; "
@@ -170,7 +174,10 @@ class DesignView:
         else:
             q["loss_model"] = {"status": "present", "data_class": "fitted_parameters", "architectures": sorted({m["architecture"] for m in models} |
                                                                                                             ({"steinmetz"} if sets else set())),
-                               "steinmetz_parameter_sets": sets, "models": models}
+                               "steinmetz_parameter_sets": sets, "models": models,
+                               "note": "steinmetz_parameter_sets are the typed sets of the curated catalogue (k, alpha, beta in SI with "
+                                       "fit temperature and ranges; each cites its evidence in source_ref); models are the fitted-parameter "
+                                       "records of a source, with the equation text as published"}
             if not any(s.get("frequency_range") for s in sets) and not any((m["validity"] or {}).get("frequency_range") for m in models):
                 q["loss_model"] |= {"status": "partial", "reason": "no parameter set states the frequency range it was fitted for"}
 
@@ -233,11 +240,13 @@ class DesignView:
             for name, fields in (("effective_parameters", _EFFECTIVE), ("winding_window", _WINDOW)):
                 found = {k: props[k] for k in fields if props.get(k)}
                 lacking = [k for k in fields if k not in found and k != "window_area"]
-                q[name] = _missing(f"no {name.replace('_', ' ')} is stored") if not found else {"status": "present", "values": found}
+                q[name] = (_missing(f"no {name.replace('_', ' ')} is stored") if not found
+                           else {"status": "present", "data_class": "manufacturer_datasheet", "values": found})
                 if found and lacking:
                     q[name] |= {"status": "partial", "reason": f"not stored: {', '.join(lacking)}"}
             dims = (props.get("dimensions") or {}).get("values") or {}
-            q["dimensions"] = {"status": "present", "basis": "nominal", "values": dims} if dims else _missing("no dimensions are stored")
+            q["dimensions"] = ({"status": "present", "names": sorted(dims), "nominal_names": sorted(dims), "naming": "AIPE outline names",
+                                "values": dims} if dims else _missing("no dimensions are stored"))
             q["mass"] = {"status": "present", "value": props["mass"]} if props.get("mass") else _missing("no mass is stored")
             gaps = props.get("air_gap_options") or []
             q["gapping"] = {"status": "present", "air_gap_options": gaps} if gaps else _missing("no air-gap options are stored")
@@ -255,11 +264,16 @@ class DesignView:
             if not nominal and not ranges:
                 q["dimensions"] = _missing("no dimensions are stored for this shape")
             else:
-                q["dimensions"] = {"status": "present" if nominal else "partial", "unit": "m", "letters": "IEC / MAS dimension letters of the family",
-                                   "nominal": nominal, "tolerance_range": ranges, "shape_record": shape["id"],
-                                   "flags": shape.get("quality", {}).get("flags", [])}
+                names = sorted(set(nominal) | set(ranges))
+                complete = bool(nominal) and set(nominal) == set(names)
+                q["dimensions"] = {"status": "present" if complete else "partial", "unit": "m", "naming": "MAS dimension letters of the family",
+                                   "names": names, "nominal_names": sorted(nominal), "nominal": nominal, "tolerance_range": ranges,
+                                   "shape_record": shape["id"], "flags": shape.get("quality", {}).get("flags", [])}
                 if not nominal:
                     q["dimensions"]["reason"] = "tolerance bounds only; the source gives no nominal dimensions and no midpoint is inferred"
+                elif not complete:
+                    q["dimensions"]["reason"] = ("no nominal value for " + ", ".join(sorted(set(names) - set(nominal))) +
+                                                 " (tolerance bounds only); no midpoint is inferred")
             if is_part:
                 q["gapping"] = {"status": "present", "unit": "m", "gaps": mas.get("gapping", []), "number_stacks": mas.get("number_stacks"),
                                 "note": "as published; an empty list is an ungapped set"}
@@ -297,6 +311,7 @@ class DesignView:
         header, quantities = self._core_quantities(rec)
         return {"id": rec["id"], "name": rec["name"], "part_number": rec["properties"].get("part_number"), "kind": header["kind"],
                 "family": header["family"], "manufacturer": header["manufacturer"], "source_id": rec["_source"],
+                "dimension_names": quantities["dimensions"].get("names", []), "nominal_dimension_names": quantities["dimensions"].get("nominal_names", []),
                 "status": {k: v["status"] for k, v in quantities.items()},
                 "uses": {k: v["complete"] for k, v in _uses(quantities, CORE_USES).items()}}
 
@@ -347,10 +362,29 @@ class DesignView:
             for a in row["loss_model_architectures"]:
                 architectures[a] = architectures.get(a, 0) + 1
         cores = [self._core_row(r) for r in [*self._curated_cores, *self.db._cores]]
+        families: dict[str, dict[str, Any]] = {}
+        stored = {str(r["family"]).casefold(): str(r["family"]) for r in cores if r["kind"] != "curated_core"}
+        for r in cores:  # curated families ("E") are counted under the source's spelling of the same family ("e")
+            f = families.setdefault(stored.get(str(r["family"]).casefold(), str(r["family"])), {"shapes": 0, "shapes_with_complete_nominal_dimensions": 0, "parts": 0,
+                                                       "parts_with_complete_nominal_dimensions": 0, "curated_cores_with_datasheet_effective_parameters": 0,
+                                                       "_sets": {}})
+            if r["kind"] == "curated_core":
+                f["curated_cores_with_datasheet_effective_parameters"] += r["status"]["effective_parameters"] == "present"
+                continue
+            key = "shapes" if r["kind"] == "shape" else "parts"
+            f[key] += 1
+            f[f"{key}_with_complete_nominal_dimensions"] += r["status"]["dimensions"] == "present"
+            if r["kind"] == "shape" and r["status"]["dimensions"] == "present":
+                names = " ".join(r["nominal_dimension_names"])
+                f["_sets"][names] = f["_sets"].get(names, 0) + 1
+        for f in families.values():
+            sets = f.pop("_sets")
+            f["nominal_dimension_sets"] = [{"names": k.split(), "shapes": n} for k, n in sorted(sets.items(), key=lambda kv: (-kv[1], kv[0]))]
         return {"view": VIEW_ID,
                 "materials": tally(materials, MATERIAL_QUANTITIES, MATERIAL_USES) | {"loss_model_architectures": dict(sorted(architectures.items()))},
                 "cores": {kind: tally([r for r in cores if r["kind"] == key], CORE_QUANTITIES, CORE_USES)
-                          for kind, key in (("curated", "curated_core"), ("shapes", "shape"), ("parts", "part"))},
+                          for kind, key in (("curated", "curated_core"), ("shapes", "shape"), ("parts", "part"))} |
+                         {"families": dict(sorted(families.items()))},
                 "uses": {"materials": {k: list(v) for k, v in MATERIAL_USES.items()}, "cores": {k: list(v) for k, v in CORE_USES.items()}}}
 
 
