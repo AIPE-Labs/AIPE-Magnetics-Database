@@ -123,9 +123,30 @@ a design tool can test a computed Ae / le / Ve against from this repository.
 A curated core answers a query by name before a MAS record of the same name (`E 65/32/27`); `answered_by` then
 lists the MAS record under `also_matches`, and that record is reachable by its id.
 
-The curated records do not state whether an outline dimension is nominal or a tolerance limit (`basis`). For
-E 65/32/27 and E 70/33/32 the stored values equal limits of the MAS tolerance ranges of the same shape: the maximum for
-height, depth and centre-leg width, the minimum for window height and width. Treat them as limit values, not midpoints.
+### Basis of the curated outline dimensions
+
+The curated records do not state whether an outline dimension is nominal or a tolerance limit (`basis`). Comparing each
+stored value with the tolerance range MAS gives for the shape of the same name shows what it is (values in mm; this is
+a comparison between two stored sources, the datasheet drawings were not re-read):
+
+| curated core | MAS shape | stored value against the MAS range [min, max] | reading |
+| --- | --- | --- | --- |
+| E 65/32/27 | `core.mas-shape-00135` | height 32.8 = max of [32.2, 32.8]; depth 27.4 = max of [26.6, 27.4]; centre leg 20.0 = max of [19.3, 20.0]; window height 22.2 = min of [22.2, 23.0]; window width 44.2 = min of [44.2, 45.7]; length 65.0 inside [63.8, 66.5] | limit values |
+| E 70/33/32 | `core.mas-shape-00136` | height 33.2 = max of [32.7, 33.2]; depth 32.0 = max of [31.2, 32.0]; centre leg 22.0 = max of [21.3, 22.0]; window height 21.9 = min of [21.9, 22.6]; window width 48.0 = min of [48.0, 49.5]; length 70.5 = midpoint of [69.5, 71.5] | limit values |
+| ETD 59/31/22 | `core.mas-shape-00064` | height 31.2 = max of [30.8, 31.2]; depth 22.1 = max of [21.2, 22.1]; centre leg 22.1 = max of [21.2, 22.1]; window height 22.0 = min of [22.0, 22.9]; window width 43.6 = min of [43.6, 45.8]; length 59.8 = midpoint of [58.4, 61.2] | limit values |
+| PM 87/70 | `core.mas-shape-00225` | diameter 87.0 = max of [84.0, 87.0]; centre post 31.7 = max of [30.7, 31.7]; centre hole 8.5 = min of [8.5, 8.8]; total height 70.0 = 2 x max of [34.6, 35.0]; window height 48.0 = 2 x min of [24.0, 24.4] | limit values |
+| UU 93/152/30 | `core.mas-shape-00341` (U 93/76/30) | length 93.0, height 76.0, depth 30.0 and single-U window height 48.0 equal the MAS nominal values and the midpoints of [91.2, 94.8], [75.0, 77.0], [29.4, 30.6], [46.2, 49.8]; window width 34.6 = the MAS minimum (no maximum given); leg width 28.0 has no MAS counterpart | nominal, except the window width |
+
+So four of the five curated cores store the base values of one-sided tolerances: the largest ferrite and the smallest
+window. An effective area computed from them as if they were nominal comes out too large (about 5 % for the two E
+cores); the midpoints of the MAS ranges do not have this bias. As a check set for computed Ae, le and Ve, use the
+datasheet effective parameters of the curated core together with the MAS dimensions of the same shape, or treat the
+curated dimensions as limits. Only UU 93/152/30 has curated dimensions that can be used as nominal.
+
+**Proposed for a later release (not done; it changes curated records, which are pinned byte for byte):** store each
+curated outline dimension with its tolerance as printed on the datasheet (value with upper and lower deviation, or
+minimum and maximum), re-read from the cited drawings, and let the view report `nominal`, `minimum` and `maximum` for
+curated cores in the same form as for MAS shapes.
 
 `list_core_views` returns `id`, `name`, `part_number`, `kind`, `family`, `manufacturer`, `source_id`,
 `dimension_names`, `nominal_dimension_names`, `status`, `uses`.

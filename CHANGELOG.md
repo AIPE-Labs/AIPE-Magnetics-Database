@@ -1,6 +1,13 @@
 # Changelog
 
 
+## Unreleased
+
+- Documentation: basis of the outline dimensions of the five curated cores, from a comparison with the MAS tolerance
+  ranges of the same shapes. Four of them (E 65/32/27, E 70/33/32, ETD 59/31/22, PM 87/70) store limit values, not
+  nominal ones; UU 93/152/30 stores nominal values. Known limitation, with the proposed fix (value plus tolerance in the
+  curated records) left for a later release ([docs/design-view.md](docs/design-view.md)). No record changed.
+
 ## 0.4.0
 
 Tag `v0.4.0`, created by the release workflow. A minor version: it adds a public interface (the design view) and
