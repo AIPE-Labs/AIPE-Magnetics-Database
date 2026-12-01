@@ -97,6 +97,7 @@ status), `loss_model_architectures`, `uses` (use -> bool).
 { "view": ..., "id": "core.mas-part-00001", "name": "E 100/60/28 - 3C90 - Ungapped", "part_number": "E100/60/28-3C90",
   "kind": "part" | "shape" | "curated_core", "family": "e", "manufacturer": "Ferroxcube",
   "shape": {"id": "core.mas-shape-00142", "name": "E 100/60/28"},      # parts only
+  "answered_by": {"record": <id>, "source_id": ..., "kind": ..., "also_matches": [<id>]},   # which record answered
   "quantities": { ... every name of CORE_QUANTITIES ... }, "uses": { ... },
   "provenance": {"source_id", "license", "data_class", "evidence": [...], "quality": {...}} }
 ```
@@ -118,6 +119,9 @@ OpenMagnetics MAS publishes dimensions, not effective parameters, so `effective_
 them from `dimensions`. **Check set:** only the five curated TDK cores carry datasheet effective parameters
 (`data_class: manufacturer_datasheet`): E 65/32/27, E 70/33/32, ETD 59/31/22, PM 87/70 and UU 93/152/30. That is all
 a design tool can test a computed Ae / le / Ve against from this repository.
+
+A curated core answers a query by name before a MAS record of the same name (`E 65/32/27`); `answered_by` then
+lists the MAS record under `also_matches`, and that record is reachable by its id.
 
 `list_core_views` returns `id`, `name`, `part_number`, `kind`, `family`, `manufacturer`, `source_id`,
 `dimension_names`, `nominal_dimension_names`, `status`, `uses`.

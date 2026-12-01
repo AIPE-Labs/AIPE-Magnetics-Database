@@ -112,7 +112,7 @@ provenance notes before relying on any value.
 
 ## Project Information
 
-- Version 0.3.1 (`aipe-magnetics-database`), schema 0.2.0. Status: prototype; third-party values are unreviewed, and
+- Version 0.4.0 (`aipe-magnetics-database`), schema 0.2.0. Status: prototype; third-party values are unreviewed, and
   schema validation is not an experimental verification.
 - Developer: Fulong Li, Spirit Connect / AIPE Labs.
 - Licence: code under the [MIT licence](LICENSE). Data keep the licence of their source, and AIPE's own data layer is

@@ -1,10 +1,16 @@
 # Changelog
 
 
-## 0.3.1
+## 0.4.0
 
-Tag `v0.3.1`, created by the release workflow. No committed data record and no file of the Hugging Face release
-`2cca63a2` changed in this version.
+Tag `v0.4.0`, created by the release workflow. A minor version: it adds a public interface (the design view) and
+removes the v0.1 repository tooling. No committed data record and no file of the Hugging Face release `2cca63a2`
+changed; the importer version in the records stays `0.3.0`.
+
+- **Capability id renamed** in `aipe.yaml`: `magnetics-mcp-server` is now `magnetics-data-mcp-server`, so that it
+  cannot be confused with the server of AIPE-Magnetics-Design. `magnetics-material-lookup` stays here.
+- **Schema identifiers**: published schema versions keep their `$id`; the next schema version will use an `AIPE-Labs`
+  base ([schemas/README.md](schemas/README.md)).
 
 - **Release workflow** (`.github/workflows/release.yml`): after the CI workflow succeeds on `main`, a version in
   `pyproject.toml` that has no tag and has a section in this changelog is tagged at the tested commit and published as
