@@ -24,11 +24,14 @@ from typing import Any
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from aipe_magnetics_database import __version__  # noqa: E402
 from aipe_magnetics_database.common.jsonio import dump, load  # noqa: E402
 from aipe_magnetics_database.common.quantity import Quantity  # noqa: E402
 from aipe_magnetics_database.data.records import MagneticRecord, validate_catalogue  # noqa: E402
 
+# The catalogue was transcribed with aipe-magnetics 0.2.0, before the package was renamed. The version and the module
+# paths below are part of the records' provenance and describe that transcription; they do not follow the package
+# version or name, so that this script reproduces the committed records byte for byte (tests/data/test_catalog_content.py).
+CATALOG_TOOL_VERSION = "0.2.0"
 CATALOG_DIR = ROOT / "src" / "aipe_magnetics_database" / "data" / "catalog"
 FITS_FILE = ROOT / "src" / "aipe_magnetics_database" / "data" / "derived" / "princeton-magnet-steinmetz-fits.json"
 CREATED = "2026-10-19T00:00:00Z"  # authoring date of these transcriptions (not a measurement date)
@@ -62,11 +65,11 @@ EV_MAGNET_CONSTANTS = evidence(
     version=MAGNET_COMMIT, locator="material_steinmetz_param, material_extra, material_manufacturers, material_applications")
 EV_AIPE_FIT = evidence(
     "evidence.aipe-steinmetz-fit-magnet", "analytical",
-    "benchmarks/fit_steinmetz_from_magnet.py (aipe-magnetics " + __version__ + ")",
+    "benchmarks/fit_steinmetz_from_magnet.py (aipe-magnetics " + CATALOG_TOOL_VERSION + ")",
     "Classical Steinmetz parameter sets fitted by ordinary least squares in log space on sinusoidal, zero-DC-bias rows of the "
     "Princeton MagNet scalar databases, per measured temperature, 50-500 kHz, 10-300 mT. Fit metrics are stored with each set. "
     "These are AIPE-derived values, not manufacturer data.", license="NOASSERTION",
-    locator="src/aipe_magnetics_database/data/derived/princeton-magnet-steinmetz-fits.json")
+    locator="src/aipe_magnetics/data/derived/princeton-magnet-steinmetz-fits.json")
 
 TDK_N87_URL = "https://www.tdk-electronics.tdk.com/download/528882/71e02c7b9384de1331b3f625ce4b2123/pdf-n87.pdf"
 EV_TDK_N87 = evidence(
@@ -77,7 +80,7 @@ EV_TDK_N87 = evidence(
     locator="material table p.1-2; PV typical values table")
 EV_TDK_N87_FIT = evidence(
     "evidence.aipe-datasheet-fit-n87-100c", "analytical",
-    "Least-squares Steinmetz fit of the four TDK N87 datasheet loss points at 100 degC (aipe-magnetics " + __version__ + ")",
+    "Least-squares Steinmetz fit of the four TDK N87 datasheet loss points at 100 degC (aipe-magnetics " + CATALOG_TOOL_VERSION + ")",
     "log(Pv) = log(k) + alpha log(f) + beta log(B) fitted to (25 kHz, 200 mT, 57 kW/m3), (100 kHz, 200 mT, 375 kW/m3), "
     "(300 kHz, 100 mT, 390 kW/m3), (500 kHz, 50 mT, 215 kW/m3); residuals +1.0 %, -3.2 %, +4.7 %, -2.3 %. Derived data, valid only "
     "as a 100 degC interpolation over 25-500 kHz and 50-200 mT.", locator="see fit note")
@@ -322,8 +325,8 @@ def material_records(fits: dict[str, Any]) -> list[dict[str, Any]]:
             "synthetic": False, "license": "NOASSERTION", "properties": props,
             "evidence_refs": [e["id"] for e in ev], "evidence": ev,
             "provenance": {"created_at": CREATED, "activity": "transcribed from cited sources and derived fits by tools/build_catalog.py",
-                           "tool": {"id": "aipe.magnetics", "version": __version__}, "inputs": [e["id"] for e in ev],
-                           "normalization": "all quantities converted to SI by aipe_magnetics_database.common.units with original units retained"},
+                           "tool": {"id": "aipe.magnetics", "version": CATALOG_TOOL_VERSION}, "inputs": [e["id"] for e in ev],
+                           "normalization": "all quantities converted to SI by aipe_magnetics.common.units with original units retained"},
             "quality": {"status": "normalized", "flags": [] if grade == "N87" or grade in FERROXCUBE_DATASHEETS else ["datasheet_parameters_missing"],
                         "notes": ["review_status unreviewed: awaiting owner review of the transcriptions"]},
             # 'power' only where a transcribed application statement says so (N87 datasheet 'Preferred application: Power
@@ -362,7 +365,7 @@ def core_records() -> list[dict[str, Any]]:
             "schema_version": "0.2.0", "id": id, "kind": "core_geometry", "name": name, "synthetic": False, "license": "NOASSERTION",
             "properties": props, "evidence_refs": [ev["id"]], "evidence": [ev],
             "provenance": {"created_at": CREATED, "activity": "transcribed from the TDK datasheet by tools/build_catalog.py",
-                           "tool": {"id": "aipe.magnetics", "version": __version__}, "inputs": [ev["id"]],
+                           "tool": {"id": "aipe.magnetics", "version": CATALOG_TOOL_VERSION}, "inputs": [ev["id"]],
                            "normalization": "mm -> m, mm^2 -> m^2, mm^3 -> m^3, g -> kg with original units retained"},
             "quality": {"status": "normalized", "notes": ["review_status unreviewed: awaiting owner review of the transcriptions"]},
             "extensions": {"aipe.datasheet": {"core_constant_sum_l_over_A_per_mm": c1_per_mm, "coil_former": coil_former,

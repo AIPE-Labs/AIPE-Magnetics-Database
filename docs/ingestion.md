@@ -36,3 +36,15 @@ Streaming: sidecar tables are read and written line by line; MAS B-H loops (1.5 
 Adding a source: write `ingest/sources/<name>.py` with `RAW_FILES` and `run(output_root, *, local_dir, allow_download,
 cache) -> ImportSummary` using `ingest.common` (record builders, `measurement_record`, `SourceWriter`,
 `finish_source`), register it in `ingest/registry.py` and `pipeline.importers()`, and add a reproducibility test.
+
+## Importer version and package version
+
+Every record states the importer that produced it in `provenance.tool` (`id`, `version`); the import reports
+(`importer_version`) and the canonical index (`builder_version`) carry the same value. That value is
+`ingest.common.IMPORTER_VERSION`, not the package version. It changes only when importer output changes, in the commit
+that regenerates the data. A package release that leaves importer output unchanged keeps it, so a release needs no
+change to committed records or to the files published on Hugging Face, and the byte-identical re-import check keeps
+passing. The Hugging Face release manifests still name the package version and commit that built the release.
+
+The curated catalogue (`tools/build_catalog.py`) likewise states the tool version of its transcription
+(`CATALOG_TOOL_VERSION`); the script reproduces the committed records byte for byte.

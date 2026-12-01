@@ -32,8 +32,7 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any, Iterable
 
-from aipe_magnetics_database import __version__
-from aipe_magnetics_database.ingest.common import dumps_line, dumps_pretty, slug, validated, write_if_changed
+from aipe_magnetics_database.ingest.common import IMPORTER_VERSION, dumps_line, dumps_pretty, slug, validated, write_if_changed
 
 SOURCE_PRECEDENCE = ["aipe_curated", "openmagnetics_mas", "paderborn_lea_materialdatabase", "princeton_magnet",
                      "zenodo_21626116_smc_ferrite_triangular", "zenodo_8292861_hefmag", "nabih_magneto", "guillod_n87_dielectric",
@@ -227,7 +226,7 @@ def build(normalized_root: Path, canonical_root: Path, sources: dict[str, dict[s
                "license": typed[1]["license"], "properties": props, "evidence_refs": [e["id"] for e in evidence], "evidence": evidence,
                "quality": {"status": "curated", "flags": sorted(set(typed[1].get("quality", {}).get("flags", [])) | {"canonical_consolidation"})},
                "provenance": {"activity": "canonical_consolidation", "inputs": [m[1]["id"] for m in members],
-                              "tool": {"id": "aipe.magnetics.database.ingest.canonical", "version": __version__},
+                              "tool": {"id": "aipe.magnetics.database.ingest.canonical", "version": IMPORTER_VERSION},
                               "normalization": "identity grouping by normalised (manufacturer, grade); typed properties copied from one member"},
                "extensions": {"aipe.canonical": {"identity_key": key, "properties_from": typed[1]["id"],
                                                  "members": [{"record": m[1]["id"], "source_id": m[0],
@@ -275,7 +274,7 @@ def build(normalized_root: Path, canonical_root: Path, sources: dict[str, dict[s
     write_if_changed(canonical_root / "measurements.jsonl", "".join(dumps_line(e) + "\n" for e in entries).encode("utf-8"))
     write_if_changed(canonical_root / "duplicates.json", dumps_pretty(sorted(duplicates, key=lambda d: d.get("record") or d["records"][0])).encode("utf-8"))
     independent = [e for e in entries if e["status"] == "primary"]
-    index = {"schema_version": "0.2.0", "builder_version": __version__,
+    index = {"schema_version": "0.2.0", "builder_version": IMPORTER_VERSION,
              "counts": {"source_material_records": len(materials), "canonical_materials": len(canonical_records),
                         "canonical_materials_with_multiple_sources": sum(1 for r in canonical_records
                                                                          if len({m["source_id"] for m in r["extensions"]["aipe.canonical"]["members"]}) > 1),
