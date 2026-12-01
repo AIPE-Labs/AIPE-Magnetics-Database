@@ -37,8 +37,10 @@ endorsed by it.
 | PSMA core-loss studies, ASU MHz aggregate, MagNet Challenge 1/2, DTU IEEE DataPort set, unlicensed GitHub data, manufacturer tools | not redistributed | reference entries and user-supplied-file adapters only ([docs/source-catalogue.md](docs/source-catalogue.md)) |
 
 Third-party code dependencies (numpy BSD-3-Clause; pydantic, jsonschema, referencing, mcp MIT; h5py BSD-3-Clause) keep
-their licences. Public availability is not redistribution permission; rights holders may request removal of values
-through an issue.
+their licences. Public availability is not redistribution permission; rights holders may grant redistribution, set
+terms, or request correction or removal of values through the
+[data rights form](https://github.com/AIPE-Labs/AIPE-Magnetics-Database/issues/new?template=grant-rights.yml)
+([docs/contributing-data.md](docs/contributing-data.md)).
 
 The Hugging Face dataset [AIPE-Labs/AIPE-Magnetics-Dataset](https://huggingface.co/datasets/AIPE-Labs/AIPE-Magnetics-Dataset)
 republishes only the sources above whose licence permits redistribution (not the NOASSERTION curated catalogue); each

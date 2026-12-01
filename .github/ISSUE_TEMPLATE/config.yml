@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: How to contribute data
+    url: https://github.com/AIPE-Labs/AIPE-Magnetics-Database/blob/main/docs/contributing-data.md
+    about: What you need to state, what happens to a contribution, and what a rights holder can ask for.

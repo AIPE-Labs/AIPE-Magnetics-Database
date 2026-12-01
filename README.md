@@ -107,7 +107,7 @@ provenance notes before relying on any value.
 | Hugging Face dataset, publishing and pinned downloads | [docs/huggingface.md](docs/huggingface.md) |
 | Automated quality checks | [docs/quality-summary.md](docs/quality-summary.md) |
 | Provenance and limitations | [docs/provenance-and-limitations.md](docs/provenance-and-limitations.md) |
-| Licensing and data rights | [LICENSING.md](LICENSING.md) |
+| Licensing, data rights, contributing data | [LICENSING.md](LICENSING.md), [docs/contributing-data.md](docs/contributing-data.md) |
 | Re-running the importers | [docs/ingestion.md](docs/ingestion.md) |
 
 ## Project Information
