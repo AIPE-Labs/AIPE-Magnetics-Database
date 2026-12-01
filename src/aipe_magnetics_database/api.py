@@ -116,6 +116,47 @@ def export(record_ids: Iterable[str], path: str | Path, *, include_rows: bool = 
     return _db(root, allow_download).export(record_ids, path, include_rows=include_rows)
 
 
+def material_view(query: str, *, root: str | Path | None = None) -> dict[str, Any]:
+    """Design view of one material: every quantity a design needs with status (present / partial / missing), values or
+    pointers to tables and fitted-model records, units and provenance, and completeness per use. Nothing is computed."""
+    from aipe_magnetics_database.view import open_view
+    return open_view(root).material(query)
+
+
+def list_material_views(*, query: str | None = None, manufacturer: str | None = None, material_class: str | None = None, source: str | None = None,
+                        has: Iterable[str] | None = None, use: Iterable[str] | None = None, loss_model: str | None = None,
+                        root: str | Path | None = None) -> list[dict[str, Any]]:
+    """Status per quantity and completeness per use of every material that passes the filters.
+
+    ``has``: quantities that must be present (``aipe_magnetics_database.view.MATERIAL_QUANTITIES``); ``use``: uses that must
+    be complete (``MATERIAL_USES``); ``loss_model``: a stored fitted-model architecture such as ``"steinmetz"``."""
+    from aipe_magnetics_database.view import open_view
+    return open_view(root).materials(query=query, manufacturer=manufacturer, material_class=material_class, source=source, has=has, use=use,
+                                     loss_model=loss_model)
+
+
+def core_view(query: str, *, root: str | Path | None = None) -> dict[str, Any]:
+    """Design view of one core (MAS shape or part, or a curated datasheet core): effective parameters, dimensions, winding
+    window, mass, material and gapping, each with status, units and provenance. Effective parameters are never derived."""
+    from aipe_magnetics_database.view import open_view
+    return open_view(root).core(query)
+
+
+def list_core_views(*, query: str | None = None, family: str | None = None, manufacturer: str | None = None, material: str | None = None,
+                    kind: str = "all", has: Iterable[str] | None = None, use: Iterable[str] | None = None, limit: int | None = 50, offset: int = 0,
+                    root: str | Path | None = None) -> list[dict[str, Any]]:
+    """Status per quantity and completeness per use of the cores that pass the filters (``kind``: all | shapes | parts | curated)."""
+    from aipe_magnetics_database.view import open_view
+    return open_view(root).cores(query=query, family=family, manufacturer=manufacturer, material=material, kind=kind, has=has, use=use,
+                                 limit=limit, offset=offset)
+
+
+def view_coverage(*, root: str | Path | None = None) -> dict[str, Any]:
+    """How many materials and cores have each design quantity (count per status) and how many are complete for each use."""
+    from aipe_magnetics_database.view import open_view
+    return open_view(root).coverage()
+
+
 def hub_release(*, root: str | Path | None = None) -> dict[str, Any]:
     """The published Hugging Face release this data store points to (repository, exact commit, file count, URL)."""
     hub = _db(root).hub
@@ -125,5 +166,6 @@ def hub_release(*, root: str | Path | None = None) -> dict[str, Any]:
     return {"published": True} | hub.status()
 
 
-__all__ = ["export", "find_measurements", "get_core", "get_material", "get_record", "get_table", "hub_release", "list_cores", "list_materials", "list_sources",
-           "material_properties", "provenance", "summary"]
+__all__ = ["core_view", "export", "find_measurements", "get_core", "get_material", "get_record", "get_table", "hub_release", "list_core_views",
+           "list_cores", "list_material_views", "list_materials", "list_sources", "material_properties", "material_view", "provenance", "summary",
+           "view_coverage"]

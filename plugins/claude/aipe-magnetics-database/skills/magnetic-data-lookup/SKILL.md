@@ -7,7 +7,7 @@ description: Retrieve standardised magnetic material, core-geometry and measurem
 
 You have the AIPE Magnetics Database as MCP tools (`database_summary`, `list_sources`, `list_materials`,
 `get_material`, `material_properties`, `list_cores`, `get_core`, `find_measurements`, `get_table`,
-`provenance`) or as the CLI `aipe-magnetics-db`. Every number you report must come from those calls.
+`provenance`, `material_view`, `list_material_views`, `core_view`, `list_core_views`, `view_coverage`) or as the CLI `aipe-magnetics-db`. Every number you report must come from those calls.
 
 ## Rules
 
@@ -33,3 +33,6 @@ You have the AIPE Magnetics Database as MCP tools (`database_summary`, `list_sou
 3. `get_table(record_id, frequency="95 kHz..105 kHz", waveform="sinusoidal", limit=50)`; MagNet frequencies are
    10 Hz Welch estimates (99,950 Hz), so query ranges rather than exact values.
 4. `provenance(record_id)` before quoting a number in a report.
+5. "Which materials or cores have enough data for X?": `list_material_views(use=[...], has=[...], loss_model=...)`
+   and `list_core_views(...)`; `material_view` / `core_view` give each quantity with `status` (`present`,
+   `partial`, `missing` + reason). Repeat the status and the reason; a `missing` quantity is not to be filled in.

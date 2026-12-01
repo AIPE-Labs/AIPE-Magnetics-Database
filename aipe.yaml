@@ -109,6 +109,7 @@ documentation:
   - docs/ingestion.md
   - docs/provenance-and-limitations.md
   - docs/api.md
+  - docs/design-view.md
   - docs/migration-v0.3.md
   - LICENSING.md
 extensions:

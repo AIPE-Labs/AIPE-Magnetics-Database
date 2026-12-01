@@ -33,7 +33,8 @@ def test_mcp_self_test_lists_read_only_tools():
     assert proc.returncode == 0, proc.stderr
     payload = json.loads(proc.stdout)
     assert payload["writes_files"] is False
-    assert {"find_measurements", "get_table", "provenance", "get_material"} <= set(payload["tools"])
+    assert {"find_measurements", "get_table", "provenance", "get_material", "material_view", "list_material_views", "core_view",
+            "list_core_views", "view_coverage"} <= set(payload["tools"])
     assert not {t for t in payload["tools"] if re.search(r"design|estimate|optimi", t)}
 
 

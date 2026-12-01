@@ -109,6 +109,44 @@ def build_server():
     def provenance(record_id: str) -> dict[str, Any]:
         return run(api.provenance, record_id)
 
+    @server.tool(name="material_view", title="Material view", annotations=ro,
+                 description="One material as a designer needs it: saturation, permeability, published fitted loss-model parameters, core-loss / "
+                             "loss-factor / B-H / permittivity tables and scalar properties, each with status (present | partial | missing + "
+                             "reason), units, provenance, and completeness per use. Stored data only; nothing is computed or fitted.")
+    def material_view(material: str) -> dict[str, Any]:
+        return run(api.material_view, material)
+
+    @server.tool(name="list_material_views", title="List material views", annotations=ro,
+                 description="Status per quantity for materials; filter on data availability: has (quantities that must be present, e.g. "
+                             "['loss_model', 'saturation_flux_density']), use (e.g. ['core_loss_from_fitted_parameters']), loss_model "
+                             "(architecture, e.g. 'steinmetz'), plus query, manufacturer, material_class, source.")
+    def list_material_views(query: str | None = None, manufacturer: str | None = None, material_class: str | None = None, source: str | None = None,
+                            has: list[str] | None = None, use: list[str] | None = None, loss_model: str | None = None,
+                            limit: int = 100, offset: int = 0) -> list[dict[str, Any]]:
+        rows = run(api.list_material_views, query=query, manufacturer=manufacturer, material_class=material_class, source=source, has=has, use=use,
+                   loss_model=loss_model)
+        return rows[max(0, offset): max(0, offset) + max(1, min(limit, 1000))]
+
+    @server.tool(name="core_view", title="Core view", annotations=ro,
+                 description="One core as a designer needs it: effective parameters (only where a source publishes them; never derived), "
+                             "dimensions in m, winding window, mass, material and gapping, each with status, units and provenance.")
+    def core_view(core: str) -> dict[str, Any]:
+        return run(api.core_view, core)
+
+    @server.tool(name="list_core_views", title="List core views", annotations=ro,
+                 description="Status per quantity for cores; kind: all | shapes | parts | curated; filter by has / use (data availability), "
+                             "query, family, manufacturer, material.")
+    def list_core_views(query: str | None = None, family: str | None = None, manufacturer: str | None = None, material: str | None = None,
+                        kind: str = "all", has: list[str] | None = None, use: list[str] | None = None, limit: int = 50,
+                        offset: int = 0) -> list[dict[str, Any]]:
+        return run(api.list_core_views, query=query, family=family, manufacturer=manufacturer, material=material, kind=kind, has=has, use=use,
+                   limit=max(1, min(limit, 500)), offset=max(0, offset))
+
+    @server.tool(name="view_coverage", title="View coverage", annotations=ro,
+                 description="How many materials and cores have each quantity (count per status) and are complete for each use.")
+    def view_coverage() -> dict[str, Any]:
+        return run(api.view_coverage)
+
     return server
 
 

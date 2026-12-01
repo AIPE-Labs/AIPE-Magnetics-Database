@@ -13,6 +13,8 @@
 | `find_measurements(material, quantity, data_class, source, frequency, temperature, flux_density, dc_bias, waveform, include_duplicates=False)` | measurement entries whose condition ranges overlap |
 | `get_table(record_id, frequency, temperature, flux_density, dc_bias, waveform, limit)` | `{columns, rows, total_rows}` |
 | `get_record(id)`, `provenance(id)`, `export(ids, path, include_rows=True)` | v0.2 record, provenance view, JSONL export |
+| `material_view(query)`, `core_view(query)` | [design view](design-view.md): each quantity a design needs with status, units and provenance |
+| `list_material_views(query, manufacturer, material_class, source, has, use, loss_model)`, `list_core_views(query, family, manufacturer, material, kind, has, use, limit, offset)`, `view_coverage()` | status per quantity, filtered by data availability; counts over the whole store |
 
 Conditions carry units: `"100 kHz"`, `(100, "kHz")`, `{"value": 0.1, "unit": "T"}`, ranges `("50 kHz", "200 kHz")` or
 `"50 kHz..200 kHz"`. `aipe_magnetics_database.store.MagneticDatabase(root)` is the underlying object (set
@@ -22,13 +24,15 @@ is served by `aipe_magnetics_database.database` (`material_data`, `core_data`, `
 ## CLI (`aipe-magnetics-db`)
 
 `info`, `sources`, `materials list|get|properties`, `cores list|get`, `measurements find|table [--csv FILE]`,
+`view materials|material|cores|core|coverage`,
 `provenance`, `record`, `export`, `validate`, `refresh`, `user-import asu-mhz-csv|psma-coreloss-db`,
 `schema validate|migrate|export`, `import json`, `mcp serve|self-test`. `--json` prints machine-readable output.
 
 ## MCP server (`aipe-magnetics-db-mcp`)
 
 Local stdio, read-only tools: `database_summary`, `list_sources`, `list_materials`, `get_material`,
-`material_properties`, `list_cores`, `get_core`, `find_measurements`, `get_table` (max 5,000 rows), `provenance`.
+`material_properties`, `list_cores`, `get_core`, `find_measurements`, `get_table` (max 5,000 rows), `provenance`,
+`material_view`, `list_material_views`, `core_view`, `list_core_views`, `view_coverage`.
 Unknown arguments are rejected. Plugins for Claude Code (`plugins/claude/aipe-magnetics-database`, marketplace
 `.claude-plugin/marketplace.json`) and Codex (`plugins/codex/aipe-magnetics-database`, `.agents/plugins/marketplace.json`)
 start this server; install the package first:
