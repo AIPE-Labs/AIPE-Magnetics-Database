@@ -12,7 +12,7 @@ Contributions are made through pull requests. By opening one you agree that your
 - State the operating conditions (frequency, temperature, flux density, waveform, DC bias) or flag their absence.
 - Keep data classes apart: experimental measurements, manufacturer datasheet curves, derived tables and fitted
   parameters are separate records. No model prediction is stored here; models belong in
-  [AIPE-Magnetics-Design](https://github.com/FulongLi/AIPE-Magnetics-Design).
+  [AIPE-Magnetics-Design](https://github.com/AIPE-Labs/AIPE-Magnetics-Design).
 - Do not edit `data/normalized`, `data/canonical` or `data/reports` by hand. Change the importer under
   `src/aipe_magnetics_database/ingest/sources/` and regenerate ([docs/ingestion.md](docs/ingestion.md)).
 - Never change an observation to make a check pass. Suspect values are kept verbatim and flagged.
@@ -32,8 +32,12 @@ A re-import of a committed source must be byte-identical (`aipe-magnetics-db ref
 ## Schema and interfaces
 
 A change to schema semantics needs a new schema version, a migration note and tests for valid and invalid input. The
-v0.1 files (`schemas/magnetic-record.schema.json`, `scripts/validate.py`, `importers/json_record.py`,
-`tests/test_records.py`, `examples/synthetic-transformer.json`) are frozen and kept byte-identical; do not edit them.
+v0.1 repository tooling (`schemas/magnetic-record.schema.json`, `scripts/validate.py`, `importers/json_record.py`,
+`tests/test_records.py`) was removed after 0.3.0 and remains available at tag
+[`v0.3.0`](https://github.com/AIPE-Labs/AIPE-Magnetics-Database/tree/v0.3.0). Two v0.1 files stay, unchanged, because
+the v0.1 -> v0.2 migration and its tests read them: the packaged schema
+`src/aipe_magnetics_database/schemas/v0.1/magnetic-record.schema.json` and the example
+`examples/synthetic-transformer.json`; do not edit them.
 The Python API, CLI and MCP tools are read-only and return units and provenance with every value
 ([docs/api.md](docs/api.md)).
 

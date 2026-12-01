@@ -159,11 +159,9 @@ def test_repository_mirror_is_byte_identical():
     assert check_exported_schemas(mirror) == []
 
 
-def test_legacy_schema_packaged_copy_is_byte_identical(repo_root: Path):
-    legacy = repo_root / "schemas" / "magnetic-record.schema.json"
-    packaged = package_schema_dir("0.1.0") / "magnetic-record.schema.json"
-    assert packaged.read_bytes() == legacy.read_bytes(), (
-        "src/aipe_magnetics_database/schemas/v0.1/magnetic-record.schema.json must be an exact byte copy of schemas/magnetic-record.schema.json")
+def test_legacy_schema_is_packaged():
+    """The only copy of the v0.1 schema is the packaged one (its digest is pinned in tests/release)."""
+    assert (package_schema_dir("0.1.0") / "magnetic-record.schema.json").is_file()
     assert load_schema("0.1.0")["$id"].endswith("/v0.1.0/schemas/magnetic-record.schema.json")
 
 
@@ -193,7 +191,7 @@ def test_missing_packaged_file_is_reported(monkeypatch, tmp_path: Path):
 # -- validation -------------------------------------------------------------------------------------
 def test_validate_record_dispatches_on_schema_version(v01_example):
     assert validate_record(v01_example) == []
-    assert legacy_validator_source() in ("scripts/validate.py", "replica")
+    assert legacy_validator_source() == "replica"
     migrated = migrate_record(v01_example)
     assert validate_record(migrated) == []
     assert validate_record({"id": "x"}) == ["[schema] $.schema_version: missing; cannot select a schema (supported: 0.1.0, 0.2.0)"]
@@ -267,18 +265,29 @@ def _corruptions(example: dict) -> list[tuple[str, dict]]:
     return cases
 
 
-def test_legacy_replica_matches_repository_script_message_for_message(v01_example):
-    """The packaged replica must agree with scripts/validate.py on the example and on corruptions - same messages."""
-    assert legacy_validator_source() == "scripts/validate.py", "tests run from a source checkout, so the real script is used"
-    script = schema_module._legacy_validate_function()
-    for label, case in _corruptions(v01_example):
-        via_replica = schema_module._legacy_replica([case])
-        via_script = [str(m) for m in script([case])]
-        assert via_replica and via_script if label != "valid" else via_replica == via_script == []
-        assert sorted(via_replica) == sorted(via_script), (label, via_replica, via_script)
-        assert validate_record(case) == via_script, label
+LEGACY_MESSAGES = {  # the messages of the v0.1 validator (scripts/validate.py, removed after v0.3.0), which the packaged rules reproduce
+    "valid": [],
+    "rejected evidence": ["magnetic.example-transformer: rejected evidence evidence.example"],
+    "unknown reference": ["magnetic.example-transformer: unknown record reference core.missing"],
+    "non-finite": ["magnetic.example-transformer: quantities must be finite"],
+    "assumption-only real record": ["magnetic.example-transformer: real records require non-assumption source evidence"],
+    "unknown evidence": ["magnetic.example-transformer: unknown evidence evidence.absent"],
+    "duplicate evidence": ["magnetic.example-transformer: duplicate evidence ID"],
+    "unknown field": ["record[0]$.properties: Additional properties are not allowed ('permeablity' was unexpected)"],
+}
+
+
+def test_packaged_v01_rules_keep_the_messages_of_the_removed_script(v01_example):
+    """Until v0.3.0 this test compared the packaged rules with scripts/validate.py message for message; the script is gone
+    (still at tag v0.3.0) and the messages it produced for these cases are pinned here."""
+    assert legacy_validator_source() == "replica"
+    cases = _corruptions(v01_example)
+    assert {label for label, _ in cases} == set(LEGACY_MESSAGES)
+    for label, case in cases:
+        assert schema_module._legacy_replica([case]) == LEGACY_MESSAGES[label], label
+        assert validate_record(case) == LEGACY_MESSAGES[label], label
     pair = [copy.deepcopy(v01_example), copy.deepcopy(v01_example)]
-    assert schema_module._legacy_replica(pair) == [str(m) for m in script(pair)] == ["Duplicate record ID: magnetic.example-transformer"]
+    assert schema_module._legacy_replica(pair) == ["Duplicate record ID: magnetic.example-transformer"]
 
 
 def test_legacy_record_errors_apply_the_per_record_rules_without_references(v01_example):

@@ -3,6 +3,14 @@
 
 ## Unreleased
 
+- **v0.1 repository tooling removed**: `schemas/magnetic-record.schema.json`, `scripts/validate.py` (with `scripts/`),
+  `importers/json_record.py` (with the top-level `importers/`), `tests/test_records.py` and the test that kept them
+  byte-identical. They remain available at tag [`v0.3.0`](https://github.com/AIPE-Labs/AIPE-Magnetics-Database/tree/v0.3.0).
+  Kept, unchanged and pinned by SHA-256, because the v0.1 -> v0.2 migration and its tests read them: the packaged v0.1
+  schema (`src/aipe_magnetics_database/schemas/v0.1/`) and `examples/synthetic-transformer.json`. v0.1 records are
+  validated by the packaged rules alone (as in an installed wheel before); their messages are pinned in a test.
+- Links to AIPE-Magnetics-Design point to `AIPE-Labs`. The schema `$id`s keep naming `FulongLi/...`: they are
+  identifiers, not links.
 - **Package version decoupled from the data records.** `provenance.tool.version` of every record, `importer_version`
   of the import reports and `builder_version` of the canonical index now come from `ingest.common.IMPORTER_VERSION`
   (`0.3.0`), which states the importer that produced a record and changes only with importer output. A package release

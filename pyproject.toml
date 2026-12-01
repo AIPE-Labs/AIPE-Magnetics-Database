@@ -63,7 +63,7 @@ aipe-magnetics-db-mcp = "aipe_magnetics_database.mcp.server:main"
 Homepage = "https://github.com/AIPE-Labs/AIPE-Magnetics-Database"
 Repository = "https://github.com/AIPE-Labs/AIPE-Magnetics-Database"
 Changelog = "https://github.com/AIPE-Labs/AIPE-Magnetics-Database/blob/main/CHANGELOG.md"
-Design = "https://github.com/FulongLi/AIPE-Magnetics-Design"
+Design = "https://github.com/AIPE-Labs/AIPE-Magnetics-Design"
 
 [tool.setuptools]
 package-dir = { "" = "src" }

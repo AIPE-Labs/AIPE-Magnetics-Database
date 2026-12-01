@@ -18,7 +18,7 @@ Dependency direction: **Design -> Database**. The Database never imports Design.
 
 ```sh
 pip install "aipe-magnetics-database @ git+https://github.com/AIPE-Labs/AIPE-Magnetics-Database.git"
-pip install "aipe-magnetics-design @ git+https://github.com/FulongLi/AIPE-Magnetics-Design.git"
+pip install "aipe-magnetics-design @ git+https://github.com/AIPE-Labs/AIPE-Magnetics-Design.git"
 ```
 
 Uninstall the old `aipe-magnetics` 0.2 distribution first (`pip uninstall aipe-magnetics`); it owned the

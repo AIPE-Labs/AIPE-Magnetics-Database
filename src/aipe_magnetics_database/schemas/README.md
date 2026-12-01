@@ -2,7 +2,7 @@
 
 | Directory | Content | Status |
 | --- | --- | --- |
-| `v0.1/magnetic-record.schema.json` | byte-exact copy of the legacy repository file `schemas/magnetic-record.schema.json` (schema 0.1.0) | frozen; used by `load_schema("0.1.0")` and the v0.1 validation path when the repository script is not available |
+| `v0.1/magnetic-record.schema.json` | AIPE magnetic record v0.1 (schema 0.1.0), unchanged since the v0.1 release | frozen; the only copy; used by `load_schema("0.1.0")`, v0.1 validation and the v0.1 -> v0.2 migration |
 | `v0.2/magnetic-record.schema.json` | record envelope of the AIPE Magnetic Data Standard v0.2 with `allOf`/`if`/`then` blocks binding `properties` per `kind` | **generated** from `aipe_magnetics.data.records` by `aipe_magnetics.data.schema` |
 | `v0.2/properties/<kind>.schema.json` | standalone property schema of every record kind | generated |
 | `v0.2/quantity.schema.json` | the SI `{value, unit, original?, uncertainty?}` object | generated |

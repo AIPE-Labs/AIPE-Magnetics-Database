@@ -486,7 +486,7 @@
           (p.steinmetz_parameter_sets ? '<h3>Steinmetz parameter sets</h3><p>' + dcBadge("fitted_parameters") + ' Coefficients, not measurements.</p>' + steinmetzTable(p.steinmetz_parameter_sets) : "") +
           "<h2>Measurement tables</h2>" + measurementTable(meas) +
           (d.loss_models.length ? "<h2>Fitted loss models</h2><p>" + dcBadge("fitted_parameters") + " Published coefficients, kept apart from measurements. " +
-            'Evaluation and fitting belong to <a href="https://github.com/FulongLi/AIPE-Magnetics-Design">AIPE-Magnetics-Design</a>.</p>' +
+            'Evaluation and fitting belong to <a href="https://github.com/AIPE-Labs/AIPE-Magnetics-Design">AIPE-Magnetics-Design</a>.</p>' +
             d.loss_models.map(function (m) {
               var v = m.validity && m.validity.frequency_range;
               return '<div class="card"><strong>' + esc(m.name) + '</strong> <span class="mono small">' + esc(m.id) + "</span><br>" +

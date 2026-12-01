@@ -52,10 +52,9 @@ Validation layers of :func:`validate_record` (dispatch on ``schema_version``):
   ``sampling_rate``). Signed DC quantities (``field_dc``, ``flux_density_dc``, ``current_dc``,
   ``dc_offset``, ``dc_bias_field``, ``field`` conditions) carry no sign rule. Where both layers state
   the same rule both report it; the ``[physical]`` message is the one with the field path.
-* ``0.1.0``: the legacy rules of ``scripts/validate.py`` when the repository checkout is present,
-  otherwise a replica of those rules (packaged v0.1 schema + evidence, reference and finiteness
-  checks). The per-record subset of those rules is exposed as :func:`legacy_record_errors` for the
-  migration tool.
+* ``0.1.0``: the rules of the v0.1 validator (packaged v0.1 schema + evidence, reference and finiteness
+  checks, same messages). The repository script ``scripts/validate.py`` they replicate was removed after v0.3.0.
+  The per-record subset of those rules is exposed as :func:`legacy_record_errors` for the migration tool.
 
 Command line::
 
@@ -63,8 +62,7 @@ Command line::
     python -m aipe_magnetics_database.data.schema --check schemas/v0.2                      # exit 1 when stale
     python -m aipe_magnetics_database.data.schema --validate a.json b.json [...]            # the files form ONE set
 
-``--validate`` validates the files on the command line as one catalogue (like ``scripts/validate.py``
-did for v0.1): per-file structural / semantic / physical errors, plus cross-record checks in which
+``--validate`` validates the files on the command line as one catalogue: per-file structural / semantic / physical errors, plus cross-record checks in which
 ``*_ref`` fields must resolve inside the set or inside the bundled catalogue (``--no-bundled-catalogue``
 drops the latter). A record that references another file therefore needs that file on the command
 line; messages are attributed to the file they concern.
@@ -76,10 +74,8 @@ import argparse
 import copy
 import functools
 import importlib.metadata
-import importlib.util
 import math
 import re
-import sys
 from pathlib import Path
 from typing import Any, Iterable, Sequence
 
@@ -345,9 +341,9 @@ def package_schema_dir(version: str = SCHEMA_VERSION) -> Path:
 
 
 def repository_root() -> Path | None:
-    """Root of a source checkout (``pyproject.toml`` + legacy schema present), else ``None`` when installed."""
+    """Root of a source checkout (``pyproject.toml`` + the v0.2 schema mirror present), else ``None`` when installed."""
     for candidate in Path(__file__).resolve().parents:
-        if (candidate / "pyproject.toml").is_file() and (candidate / "schemas" / RECORD_FILENAME).is_file() \
+        if (candidate / "pyproject.toml").is_file() and (candidate / "schemas" / "v0.2" / RECORD_FILENAME).is_file() \
                 and (candidate / "src" / "aipe_magnetics_database").is_dir():
             return candidate
     return None
@@ -597,35 +593,8 @@ _LEGACY_REFERENCE_KINDS: dict[str, set[str]] = {
 }
 
 
-@functools.lru_cache(maxsize=1)
-def _legacy_validate_function() -> Any:
-    """``scripts.validate.validate_records`` of the repository checkout when present, else ``None``.
-
-    The module is loaded from its known path inside the detected repository root (never from an
-    arbitrary ``scripts`` package found on ``sys.path``).
-    """
-    root = repository_root()
-    if root is None:
-        return None
-    path = root / "scripts" / "validate.py"
-    if not path.is_file():
-        return None
-    existing = sys.modules.get("scripts.validate")
-    if existing is not None and getattr(existing, "__file__", None) and Path(existing.__file__).resolve() == path.resolve():
-        return getattr(existing, "validate_records", None)
-    spec = importlib.util.spec_from_file_location("aipe_magnetics_legacy_scripts_validate", path)
-    if spec is None or spec.loader is None:
-        return None
-    module = importlib.util.module_from_spec(spec)
-    try:
-        spec.loader.exec_module(module)
-    except Exception:  # noqa: BLE001 - fall back to the replica, never crash validation
-        return None
-    return getattr(module, "validate_records", None)
-
-
 def _legacy_evidence_errors(record: dict[str, Any]) -> list[str]:
-    """Evidence rules of ``scripts/validate.py`` for one schema-valid v0.1 record (same wording)."""
+    """Evidence rules of the v0.1 validator for one schema-valid v0.1 record (same wording)."""
     errors: list[str] = []
     evidence = {item["id"]: item for item in record["evidence"]}
     if len(evidence) != len(record["evidence"]):
@@ -661,7 +630,7 @@ def _legacy_finite_errors(record: dict[str, Any]) -> list[str]:
 
 
 def _legacy_reference_errors(record: dict[str, Any], identifiers: set[str], by_id: dict[str, dict[str, Any]]) -> list[str]:
-    """Cross-record reference rules of ``scripts/validate.py`` for one record (unknown target, unknown field, wrong kind)."""
+    """Cross-record reference rules of the v0.1 validator for one record (unknown target, unknown field, wrong kind)."""
     errors: list[str] = []
     for key, value in record["properties"].items():
         references = [value] if key.endswith("_ref") else value if key.endswith("_refs") else []
@@ -692,7 +661,8 @@ def legacy_record_errors(record: dict[str, Any]) -> list[str]:
 
 
 def _legacy_replica(records: list[dict[str, Any]]) -> list[str]:
-    """Replica of ``scripts/validate.py`` (same rules, same message wording, same order) against the packaged v0.1 schema."""
+    """The v0.1 validation rules against the packaged v0.1 schema (replica of the removed ``scripts/validate.py``: same
+    rules, same message wording, same order)."""
     validator = _validator(LEGACY_SCHEMA_VERSION)
     errors: list[str] = []
     for index, record in enumerate(records):
@@ -714,19 +684,16 @@ def _legacy_replica(records: list[dict[str, Any]]) -> list[str]:
 
 
 def validate_legacy_records(records: list[dict[str, Any]]) -> list[str]:
-    """Validate v0.1 records as a group with the legacy rules (repository script if available, else replica)."""
+    """Validate v0.1 records as a group with the v0.1 rules."""
     for index, record in enumerate(records):
         if not isinstance(record, dict):
             return [f"record[{index}]: not a JSON object ({type(record).__name__})"]
-    function = _legacy_validate_function()
-    if function is not None:
-        return [str(message) for message in function(records)]
     return _legacy_replica(records)
 
 
 def legacy_validator_source() -> str:
-    """``'scripts/validate.py'`` when the repository script is used for v0.1 validation, else ``'replica'``."""
-    return "scripts/validate.py" if _legacy_validate_function() is not None else "replica"
+    """Always ``'replica'``: the packaged v0.1 rules (the repository script they replicate was removed after v0.3.0)."""
+    return "replica"
 
 
 # --------------------------------------------------------------------------------------------------
