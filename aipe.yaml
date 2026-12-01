@@ -110,6 +110,7 @@ documentation:
   - docs/provenance-and-limitations.md
   - docs/api.md
   - docs/design-view.md
+  - docs/contributing-data.md
   - docs/migration-v0.3.md
   - LICENSING.md
 extensions:

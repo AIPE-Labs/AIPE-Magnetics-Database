@@ -1,0 +1,49 @@
+name: Grant or clarify rights for data already in the database
+description: For a rights holder (manufacturer, laboratory, author) to permit redistribution, set terms, correct values or ask for removal.
+title: "Data rights: <owner>"
+labels: ["data-rights"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this form if you hold rights in data that the database contains or lists as a reference only. Sources
+        without an established licence are listed as references and their values are not redistributed; a grant made
+        here is what allows a maintainer to import them. A person reads every request; nothing changes automatically.
+  - type: input
+    id: holder
+    attributes:
+      label: Rights holder and your role
+      placeholder: "Example Magnetics GmbH, product manager ferrites"
+    validations:
+      required: true
+  - type: textarea
+    id: data
+    attributes:
+      label: Which data
+      description: Materials, cores, datasets, files or records (record ids or source ids from the source catalogue if you have them).
+    validations:
+      required: true
+  - type: dropdown
+    id: request
+    attributes:
+      label: What you ask for
+      options:
+        - permission to keep and redistribute under CC BY 4.0
+        - permission to keep and redistribute under CC0
+        - permission to keep and redistribute under other terms (describe below)
+        - correction of values
+        - removal
+    validations:
+      required: true
+  - type: textarea
+    id: terms
+    attributes:
+      label: Terms, required notice or details
+      description: Attribution or notice to show, the terms if they are not CC BY 4.0 or CC0, or the values to correct with their source.
+  - type: checkboxes
+    id: declarations
+    attributes:
+      label: Declaration
+      options:
+        - label: I am authorised to make this statement for the rights holder.
+          required: true

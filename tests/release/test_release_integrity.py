@@ -64,3 +64,25 @@ def test_no_api_keys_or_cloud_endpoints_in_package():
     pattern = re.compile(r"(sk-[A-Za-z0-9]{16,}|api[_-]?key\s*=\s*['\"][A-Za-z0-9]{8,}|https://api\.(openai|anthropic)\.com)")
     for path in (ROOT / "src").rglob("*.py"):
         assert not pattern.search(path.read_text(encoding="utf-8")), path
+
+
+def test_data_contribution_forms_are_valid_and_keep_the_rules():
+    """The issue forms parse, carry the declarations, and the page they link to states the repository's rules."""
+    forms = ROOT / ".github" / "ISSUE_TEMPLATE"
+    contribute = yaml.safe_load((forms / "contribute-data.yml").read_text(encoding="utf-8"))
+    rights = yaml.safe_load((forms / "grant-rights.yml").read_text(encoding="utf-8"))
+    for form, label in ((contribute, "data-contribution"), (rights, "data-rights")):
+        assert form["name"] and form["description"] and form["labels"] == [label]
+        ids = [item["id"] for item in form["body"] if item["type"] != "markdown"]
+        assert len(ids) == len(set(ids))
+        boxes = [o for item in form["body"] if item["type"] == "checkboxes" for o in item["attributes"]["options"]]
+        assert boxes and all(o["required"] for o in boxes)
+    required = {item["id"] for item in contribute["body"] if item.get("validations", {}).get("required")}
+    assert required >= {"contributor", "deposit", "item", "samples", "measured", "setup", "licence"}
+    licence = next(item for item in contribute["body"] if item.get("id") == "licence")
+    assert licence["attributes"]["options"] == ["CC-BY-4.0", "CC0-1.0"]
+    config = yaml.safe_load((forms / "config.yml").read_text(encoding="utf-8"))
+    assert config["contact_links"][0]["url"].endswith("docs/contributing-data.md")
+    page = (ROOT / "docs" / "contributing-data.md").read_text(encoding="utf-8")
+    for rule in ("listed as a reference only", "Nothing is imported automatically", "a person reviews", "Missing values are left missing"):
+        assert rule in page, rule

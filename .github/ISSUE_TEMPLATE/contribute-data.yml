@@ -1,0 +1,104 @@
+name: Contribute measured magnetics data
+description: Offer measurements of a magnetic material, core or wound component (core loss, B-H, permeability, permittivity, waveforms).
+title: "Data contribution: <manufacturer> <material or part>"
+labels: ["data-contribution"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for offering data. Please upload your files first to an archive that gives them a DOI (for example
+        [Zenodo](https://zenodo.org/)), then fill in this form. Nothing is imported automatically: a maintainer reads the
+        contribution, writes the importer and asks you to confirm the result before it is merged
+        ([what happens to a contribution](https://github.com/AIPE-Labs/AIPE-Magnetics-Database/blob/main/docs/contributing-data.md)).
+
+        Leave anything you do not know empty: missing values stay missing, they are never filled in.
+  - type: input
+    id: contributor
+    attributes:
+      label: Name and organisation
+      description: Who measured the data and who contributes them.
+    validations:
+      required: true
+  - type: dropdown
+    id: contributor_kind
+    attributes:
+      label: Contributing as
+      options: ["university", "manufacturer", "company", "laboratory", "individual"]
+    validations:
+      required: true
+  - type: input
+    id: contact
+    attributes:
+      label: Public contact (optional)
+      description: Published with the data. Leave empty if you do not want one.
+  - type: input
+    id: deposit
+    attributes:
+      label: DOI link of the deposit
+      description: Must start with https://doi.org/. Personal pages and cloud drives are not accepted, because such files disappear.
+      placeholder: https://doi.org/10.5281/zenodo.1234567
+    validations:
+      required: true
+  - type: input
+    id: item
+    attributes:
+      label: What was measured on
+      description: Manufacturer and exact material grade; for a core or a wound component also the shape, size and part number.
+      placeholder: "TDK N87, toroid R34.0x20.5x12.5 (B64290L0058X087)"
+    validations:
+      required: true
+  - type: textarea
+    id: samples
+    attributes:
+      label: Samples
+      description: Number of samples, identifiers, lot or date code, dimensions as measured, turns of the windings. Write "not known" where that is the case.
+    validations:
+      required: true
+  - type: textarea
+    id: measured
+    attributes:
+      label: What was measured and at which conditions
+      description: >-
+        Quantities (core loss, B-H loops, complex permeability, permittivity, waveforms) and the range of every condition:
+        frequency, peak flux density, temperature, waveform shape and duty cycle, DC bias. State how each quantity is
+        defined (for example peak flux density as half the peak-to-peak value; loss per volume or per mass).
+    validations:
+      required: true
+  - type: textarea
+    id: setup
+    attributes:
+      label: Measurement method, setup and instruments
+      description: >-
+        Method (two-winding V-I, resonant, calorimetric, impedance analyser, ...), instruments with model numbers, sampling
+        rate, how temperature was set and measured, phase or deskew compensation, and any processing between the instrument
+        and the files.
+    validations:
+      required: true
+  - type: textarea
+    id: uncertainty
+    attributes:
+      label: Uncertainty (optional)
+      description: Stated uncertainty of the quantities, and how it was obtained.
+  - type: dropdown
+    id: licence
+    attributes:
+      label: Licence you grant
+      description: The licence stated on the deposit must be the same.
+      options: ["CC-BY-4.0", "CC0-1.0"]
+      default: 0
+    validations:
+      required: true
+  - type: input
+    id: credit
+    attributes:
+      label: How to credit you
+      description: Required for CC BY. Authors and, if there is one, the publication to cite.
+  - type: checkboxes
+    id: declarations
+    attributes:
+      label: Declarations
+      options:
+        - label: I have the right to share these data and I release them under the licence named in this contribution.
+          required: true
+        - label: The deposit contains the original files as they came from the instruments or my processing, and I agree that a copy is archived with the database.
+          required: true

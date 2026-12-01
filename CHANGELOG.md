@@ -3,6 +3,11 @@
 
 ## Unreleased
 
+- **Contribution door for measured data**: issue forms to offer measurements (who measured, what, how, on which
+  equipment, the licence granted; a DOI deposit is required) and for rights holders to grant or clarify redistribution
+  rights, and [docs/contributing-data.md](docs/contributing-data.md) on what happens to a contribution (submitted,
+  validated, reviewed). The existing rules stay: a source without an established licence is a reference only, nothing
+  is imported automatically, a person reviews.
 - **v0.1 repository tooling removed**: `schemas/magnetic-record.schema.json`, `scripts/validate.py` (with `scripts/`),
   `importers/json_record.py` (with the top-level `importers/`), `tests/test_records.py` and the test that kept them
   byte-identical. They remain available at tag [`v0.3.0`](https://github.com/AIPE-Labs/AIPE-Magnetics-Database/tree/v0.3.0).

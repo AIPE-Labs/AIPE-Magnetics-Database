@@ -3,6 +3,13 @@
 Contributions are made through pull requests. By opening one you agree that your code is released under the
 [MIT licence](LICENSE) and that any data you add keeps the licence of its source ([LICENSING.md](LICENSING.md)).
 
+## Offering measured data
+
+You do not need git to contribute measurements: deposit the files with a DOI and fill in the
+[data contribution form](https://github.com/AIPE-Labs/AIPE-Magnetics-Database/issues/new?template=contribute-data.yml).
+Rights holders can [grant or clarify rights](https://github.com/AIPE-Labs/AIPE-Magnetics-Database/issues/new?template=grant-rights.yml).
+[docs/contributing-data.md](docs/contributing-data.md) explains what to state and what happens to a contribution.
+
 ## Adding or changing data
 
 - Name the source: stable URL, commit or DOI, locator, licence and the SHA-256 of every original file. Public
