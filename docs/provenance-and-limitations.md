@@ -22,6 +22,7 @@ single member, never a blend. No model prediction is stored in the Database.
 | MAS Steinmetz fits | no single fit temperature (temperature polynomial ct0-ct2): kept as `model_metadata`, not converted into AIPE Steinmetz sets |
 | MAS shapes | tolerance ranges only; no midpoints, no Ae/le/Ve derived; 3 inverted ranges kept verbatim (`upstream_dimension_range_inverted`) |
 | MAS parts | no effective parameters published (`no_effective_parameters`) |
+| MAS PM shapes (5) | the angle `alpha` = 90 (degrees) is stored in `dimensions_nominal_m`, a map named for metres; the design view reports it as `angles_deg`. Renaming it in the records is an importer change with regenerated records, left for a data release |
 | Curated TDK cores (E 65/32/27, E 70/33/32, ETD 59/31/22, PM 87/70) | outline dimensions are the base values of one-sided datasheet tolerances (largest ferrite, smallest window), not nominal midpoints, and the records do not say so; see [design-view.md](design-view.md#basis-of-the-curated-outline-dimensions). Storing value and tolerance is proposed for a later release |
 | MAS 3C94 B-H loop | |B| up to 509.7 indicates mT stored as T upstream; kept and flagged `suspected_unit_error_flux_density` |
 | MAS complex permeability | 9,552 rows with negative components kept, record flagged |

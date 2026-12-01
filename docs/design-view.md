@@ -111,6 +111,11 @@ status), `loss_model_architectures`, `uses` (use -> bool).
 | `material` | `materials`: `{record, canonical, name}` per material reference |
 | `gapping` | MAS parts: `gaps` (as published: `type`, `length` in m; an empty list is an ungapped set), `number_stacks`. Curated: `air_gap_options` |
 
+The five MAS PM shapes carry an angle `alpha` (90 degrees) among their nominal dimensions; the records keep it in the
+map named `dimensions_nominal_m`. The view reports it apart, as `angles_deg`, and not among the lengths. MAS publishes
+radii only for some shapes (`R1`, `R2` for 5 U shapes, `r1` for 24 P shapes, `R` for 34 RM shapes); the importer copies
+every dimension the source gives, so E, ETD and the other families have none upstream.
+
 `dimensions` is `present` when every dimension letter of the record has a nominal value, and `partial` when some or
 all letters have tolerance bounds only (no midpoint is inferred). A part takes its dimensions from its shape.
 
