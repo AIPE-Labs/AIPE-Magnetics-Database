@@ -3,6 +3,12 @@
 
 ## Unreleased
 
+- **Package version decoupled from the data records.** `provenance.tool.version` of every record, `importer_version`
+  of the import reports and `builder_version` of the canonical index now come from `ingest.common.IMPORTER_VERSION`
+  (`0.3.0`), which states the importer that produced a record and changes only with importer output. A package release
+  no longer rewrites or invalidates committed data; no committed record and no file published on Hugging Face changed.
+  `tools/build_catalog.py` states the tool version of its transcription and reproduces the committed catalogue byte for
+  byte, which a test now checks ([docs/ingestion.md](docs/ingestion.md)).
 - **Design view** (`aipe_magnetics_database.view`; API `material_view`, `list_material_views`, `core_view`,
   `list_core_views`, `view_coverage`; CLI `aipe-magnetics-db view ...`; MCP tools of the same names): for every material
   and core, each quantity a design needs with a status (`present`, `partial`, `missing` with reason), units, provenance

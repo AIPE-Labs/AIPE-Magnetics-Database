@@ -27,7 +27,6 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Iterable, Literal, Sequence
 
-from aipe_magnetics_database import __version__
 from aipe_magnetics_database.data.records import MagneticRecord
 
 TABLE_LAYOUT = "aipe.magnetics.table/0.1"
@@ -47,7 +46,15 @@ COLUMN_UNITS: dict[str, str] = {
 }
 
 
-def importer_attribution(importer_id: str, version: str = __version__) -> dict[str, str]:
+# Version of the import pipeline (importers, canonical consolidation), written into every record it produces as
+# ``provenance.tool.version`` and into the import reports and the canonical index. It states which importer code
+# produced a record, so it is NOT the package version: it changes only together with a change of importer output, and
+# that change regenerates the committed data in the same commit. A package release that leaves the importers' output
+# unchanged keeps this value, and with it every committed record, byte for byte.
+IMPORTER_VERSION = "0.3.0"
+
+
+def importer_attribution(importer_id: str, version: str = IMPORTER_VERSION) -> dict[str, str]:
     return {"id": f"aipe.magnetics.database.ingest.{importer_id}", "version": version, "name": "AIPE Magnetics Database importer"}
 
 
@@ -229,7 +236,7 @@ class ImportSummary:
 
     def to_json(self) -> dict[str, Any]:
         return {"source_id": self.source_id, "version": self.version, "license": self.license, "redistribution": self.redistribution,
-                "importer_version": __version__, "inputs": self.inputs, "counts": dict(sorted(self.counts.items())),
+                "importer_version": IMPORTER_VERSION, "inputs": self.inputs, "counts": dict(sorted(self.counts.items())),
                 "table_rows": dict(sorted(self.table_rows.items())), "flags": dict(sorted(self.flags.items())),
                 "exclusions": self.exclusions, "notes": self.notes}
 

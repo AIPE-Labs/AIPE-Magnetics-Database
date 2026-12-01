@@ -159,3 +159,19 @@ def test_family_standards_are_only_asserted_where_the_datasheet_prints_them():
     assert families["core-family.tdk-pm"].properties["standard"] == "IEC 63093-10"
     assert "standard" not in families["core-family.tdk-e"].properties
     assert "standard" not in families["core-family.tdk-u"].properties
+
+
+def test_build_catalog_reproduces_the_committed_records(tmp_path):
+    """The generator states the transcription's own tool version, so a package release does not rewrite the catalogue."""
+    import subprocess
+    import sys
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[2]
+    proc = subprocess.run([sys.executable, str(root / "tools" / "build_catalog.py"), "--catalog-dir", str(tmp_path)], capture_output=True, text=True)
+    assert proc.returncode == 0, proc.stderr
+    committed = root / "src" / "aipe_magnetics_database" / "data" / "catalog"
+    produced = sorted(p.relative_to(tmp_path) for p in tmp_path.rglob("*.json"))
+    assert len(produced) == 22
+    for rel in produced:
+        assert (tmp_path / rel).read_bytes().replace(b"\r\n", b"\n") == (committed / rel).read_bytes().replace(b"\r\n", b"\n"), rel
