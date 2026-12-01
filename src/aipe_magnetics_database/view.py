@@ -53,6 +53,7 @@ CORE_USES: dict[str, tuple[str, ...]] = {
     "winding_design": ("winding_window",),
 }
 
+ANGLE_NAMES = ("alpha",)  # angular entries among the MAS shape dimensions, in degrees
 _EFFECTIVE = ("effective_area", "effective_length", "effective_volume", "minimum_area")
 _WINDOW = ("window_area", "bobbin_window_area", "mean_turn_length")
 
@@ -262,7 +263,9 @@ class DesignView:
                                                  "derived here - compute them from 'dimensions' in the design tool")
             q["winding_window"] = _missing("the source (MAS) publishes no window area or mean turn length; not derived here")
             q["mass"] = _missing("the source (MAS) publishes no core mass")
-            nominal, ranges = smas.get("dimensions_nominal_m") or {}, smas.get("dimensions_range_m") or {}
+            nominal, ranges = dict(smas.get("dimensions_nominal_m") or {}), smas.get("dimensions_range_m") or {}
+            # MAS gives the angle of PM shapes as a nominal "dimension"; the records keep it in the metre-named map
+            angles = {k: nominal.pop(k) for k in ANGLE_NAMES if k in nominal}
             if not nominal and not ranges:
                 q["dimensions"] = _missing("no dimensions are stored for this shape")
             else:
@@ -271,6 +274,8 @@ class DesignView:
                 q["dimensions"] = {"status": "present" if complete else "partial", "unit": "m", "naming": "MAS dimension letters of the family",
                                    "names": names, "nominal_names": sorted(nominal), "nominal": nominal, "tolerance_range": ranges,
                                    "shape_record": shape["id"], "flags": shape.get("quality", {}).get("flags", [])}
+                if angles:
+                    q["dimensions"]["angles_deg"] = angles
                 if not nominal:
                     q["dimensions"]["reason"] = "tolerance bounds only; the source gives no nominal dimensions and no midpoint is inferred"
                 elif not complete:

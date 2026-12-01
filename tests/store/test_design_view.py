@@ -138,3 +138,9 @@ def test_cli_view(capsys):
     assert len(json.loads(capsys.readouterr().out)) == 5
     assert main(["view", "core", "no such core 123"]) == 1
     assert main(["view", "materials", "--has", "nonsense"]) == 1
+
+
+def test_angles_of_pm_shapes_are_not_reported_as_lengths():
+    dims = api.core_view("core.mas-shape-00225")["quantities"]["dimensions"]  # PM 87/70
+    assert dims["angles_deg"] == {"alpha": 90} and "alpha" not in dims["nominal"] and "alpha" not in dims["names"]
+    assert dims["unit"] == "m" and all(0 < v < 1 for bounds in dims["tolerance_range"].values() for v in bounds.values())
