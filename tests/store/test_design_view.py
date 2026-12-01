@@ -30,6 +30,10 @@ def test_material_view_reports_every_quantity_with_status_units_and_provenance()
     refs = {e["id"] for e in view["provenance"]["evidence"]}
     assert {p["source_ref"] for p in view["quantities"]["saturation_flux_density"]["values"]} <= refs
     assert view["uses"]["core_loss_from_fitted_parameters"] == {"complete": True, "requires": ["loss_model"], "lacking": []}
+    assert view["quantities"]["initial_permeability"]["value"] == canonical["initial_permeability"]
+    assert all(m["verification"].startswith("published by the source") and m["data_class"] == "fitted_parameters" for m in loss["models"])
+    assert loss["steinmetz_parameter_sets"] == canonical["steinmetz_parameter_sets"]  # typed sets stay apart from source model records
+    assert view["uses"]["sizing"]["complete"] is True
 
 
 def test_missing_quantities_are_flagged_not_filled():
@@ -72,6 +76,9 @@ def test_core_view_never_derives_effective_parameters():
     assert dims["unit"] == "m" and dims["shape_record"] == part["shape"]["id"]
     shape = api.get_core(part["shape"]["id"])["extensions"]["aipe.mas"]
     assert dims["tolerance_range"] == shape["dimensions_range_m"] and dims["nominal"] == shape.get("dimensions_nominal_m", {})
+    assert dims["names"] == sorted(shape["dimensions_range_m"]) and dims["nominal_names"] == [] and dims["status"] == "partial"
+    toroid = api.list_core_views(family="t", kind="shapes", limit=1)[0]
+    assert toroid["status"]["dimensions"] == "present" and toroid["nominal_dimension_names"] == toroid["dimension_names"] == ["A", "B", "C"]
     assert part["quantities"]["material"]["materials"][0]["canonical"] == "material.canonical-ferroxcube-3c90"
     assert part["provenance"]["license"] == "Apache-2.0" and part["provenance"]["evidence"]
     assert api.core_view(part["shape"]["id"])["quantities"]["material"]["status"] == "not_applicable"
@@ -84,12 +91,13 @@ def test_curated_cores_carry_datasheet_effective_parameters():
     core = api.core_view("core.tdk-e65-32-27")
     area = core["quantities"]["effective_parameters"]["values"]["effective_area"]
     assert area["unit"] == "m^2" and area["original"] == {"unit": "mm^2", "value": 535.0}
+    assert core["quantities"]["effective_parameters"]["data_class"] == "manufacturer_datasheet"
     assert api.list_core_views(kind="parts", use=["magnetic_circuit_from_effective_parameters"], limit=5) == []
 
 
 def test_core_filters_and_paging():
-    page1 = api.list_core_views(material="TDK N87", kind="parts", has=["dimensions"], limit=5)
-    page2 = api.list_core_views(material="TDK N87", kind="parts", has=["dimensions"], limit=5, offset=5)
+    page1 = api.list_core_views(family="t", kind="parts", has=["dimensions"], limit=5)
+    page2 = api.list_core_views(family="t", kind="parts", has=["dimensions"], limit=5, offset=5)
     assert len(page1) == 5 and len(page2) == 5 and not {r["id"] for r in page1} & {r["id"] for r in page2}
     assert all(r["kind"] == "part" and r["status"]["dimensions"] == "present" for r in page1 + page2)
     with pytest.raises(InvalidInputError):
@@ -106,6 +114,12 @@ def test_coverage_counts_are_consistent():
     assert set(m["uses_complete"]) == set(MATERIAL_USES)
     assert cov["cores"]["parts"]["quantities"]["effective_parameters"] == {"missing": cov["cores"]["parts"]["count"]}
     assert cov["cores"]["curated"]["uses_complete"]["magnetic_circuit_from_effective_parameters"] == cov["cores"]["curated"]["count"]
+    families = cov["cores"]["families"]
+    assert sum(f["shapes"] for f in families.values()) == cov["cores"]["shapes"]["count"]
+    assert sum(f["parts"] for f in families.values()) == cov["cores"]["parts"]["count"]
+    assert sum(f["curated_cores_with_datasheet_effective_parameters"] for f in families.values()) == 5
+    assert families["e"]["curated_cores_with_datasheet_effective_parameters"] == 2
+    assert families["t"]["nominal_dimension_sets"] == [{"names": ["A", "B", "C"], "shapes": families["t"]["shapes"]}]
 
 
 def test_cli_view(capsys):
@@ -114,7 +128,7 @@ def test_cli_view(capsys):
     assert main(["view", "materials", "--query", "N87", "--use", "core_loss_from_measured_tables"]) == 0
     assert "material.canonical-tdk-n87" in capsys.readouterr().out
     assert main(["view", "material", "TDK N87"]) == 0
-    assert json.loads(capsys.readouterr().out)["quantities"]["permeability"]["status"] == "present"
+    assert json.loads(capsys.readouterr().out)["quantities"]["initial_permeability"]["status"] == "present"
     assert main(["view", "cores", "--kind", "curated", "--json"]) == 0
     assert len(json.loads(capsys.readouterr().out)) == 5
     assert main(["view", "core", "no such core 123"]) == 1
