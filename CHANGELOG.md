@@ -7,6 +7,9 @@
   ranges of the same shapes. Four of them (E 65/32/27, E 70/33/32, ETD 59/31/22, PM 87/70) store limit values, not
   nominal ones; UU 93/152/30 stores nominal values. Known limitation, with the proposed fix (value plus tolerance in the
   curated records) left for a later release ([docs/design-view.md](docs/design-view.md)). No record changed.
+- Documentation: open proposal for thermal conductivity of powder, nanocrystalline, amorphous and steel materials
+  (class-typical library entries with cited sources; later the per-material values MAS carries)
+  ([docs/provenance-and-limitations.md](docs/provenance-and-limitations.md)). Nothing added.
 
 ## 0.4.0
 

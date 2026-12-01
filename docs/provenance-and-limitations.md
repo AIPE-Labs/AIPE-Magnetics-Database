@@ -32,6 +32,29 @@ single member, never a blend. No model prediction is stored in the Database.
 | Identical tables in different MAS materials | 14 groups kept as primary and flagged `identical_table_in_other_material` |
 | MAS B-H loops (81 tables, 1,480,706 points; ACME, DMEGC and Sinomag datasheet curves) | rows not available: they were too large for Git, and the upstream Git LFS file they were generated from (`advanced_core_materials.ndjson`) is no longer served at the pinned commit or at `main` (checked 2026-11-27). The records keep row count and SHA-256, so a recovered copy can be verified; the Hugging Face `measurements` table marks them `rows_published = false` |
 
+## Open proposals (not implemented)
+
+**Thermal conductivity for all material classes.** The physical-property library
+(`src/aipe_magnetics_database/data/reference/physical-properties.json`) has a thermal conductivity for `ferrite_mnzn`
+and `ferrite_nizn` only, so a thermal calculation has nothing to read for `powder_alloy`, `nanocrystalline`, `amorphous`
+and `silicon_steel` materials.
+
+1. Class-typical entries for those four classes, in the same form as the ferrite ones: typical value, lower and upper
+   bound, basis and a cited source, with a `material_class_map` line each. Suitable sources are manufacturers'
+   general-data or application documents for powder cores, for nanocrystalline and amorphous ribbon, and for electrical
+   steel. No entry is added without a source that a person has read. Tape-wound cores conduct heat differently along
+   the ribbon and across the stack, so an entry must state the direction.
+2. Per-material values: OpenMagnetics MAS carries `heatConductivity` for 259 of its 1,137 materials and `heatCapacity`
+   for 251 (MnZn 108, powder 79, NiZn 64, amorphous 3, other 5; no nanocrystalline or silicon-steel material). The
+   importer does not map them (they are listed in `unmapped_fields`). Importing them needs a place in the record
+   standard, an inspection of the upstream values and units first, a new importer version and a regenerated MAS subtree,
+   so it is a data release of its own.
+3. The design view would then report a `thermal` quantity: `present` (per-material value from a source), `partial`
+   (class-typical value only) or `missing`.
+
+**Curated outline dimensions with their tolerances**: see
+[design-view.md](design-view.md#basis-of-the-curated-outline-dimensions).
+
 Never use these data beyond their recorded condition ranges without your own validation; the Database neither
 interpolates nor extrapolates.
 
