@@ -2,7 +2,7 @@
 
 | Path | Content | Policy |
 | --- | --- | --- |
-| `magnetic-record.schema.json` | AIPE magnetic record **v0.1** (schema 0.1.0, JSON Schema 2020-12) | frozen, kept byte-for-byte; still validated by `scripts/validate.py` and by `aipe_magnetics_database.data.schema.validate_record` (version dispatch) |
+| (removed) `magnetic-record.schema.json` | AIPE magnetic record **v0.1** (schema 0.1.0) | removed from this directory after v0.3.0; the packaged copy `src/aipe_magnetics_database/schemas/v0.1/magnetic-record.schema.json` is the only one and serves `load_schema("0.1.0")` and the v0.1 -> v0.2 migration |
 | `v0.2/` | AIPE Magnetic Data Standard **v0.2** (schema 0.2.0): `magnetic-record.schema.json`, `quantity.schema.json`, `properties/<kind>.schema.json` | **mirror** of the canonical packaged copies in `src/aipe_magnetics/schemas/v0.2/`; must stay byte-identical (tests and the verification check `data.schema-mirror-in-sync` assert it) |
 
 ## v0.2 in one paragraph
@@ -65,11 +65,9 @@ with sorted keys, two-space indent, UTF-8 and LF line endings, so the export is 
 python -m aipe_magnetics_database.data.schema --validate examples/synthetic-transformer.json   # v0.1 or v0.2, by schema_version
 python -m aipe_magnetics_database.data.schema --validate a.json b.json [--no-bundled-catalogue]  # the files form ONE set
 python -m aipe_magnetics_database.data.migrate examples/synthetic-transformer.json out/synthetic-transformer-v02.json
-python scripts/validate.py examples/synthetic-transformer.json                        # legacy v0.1 command, unchanged
 ```
 
-`--validate` treats the files on the command line as one catalogue, as `scripts/validate.py` did
-for v0.1: every file gets its own structural / semantic / physical messages, and `*_ref` fields must
+`--validate` treats the files on the command line as one catalogue: every file gets its own structural / semantic / physical messages, and `*_ref` fields must
 resolve inside the set or inside the bundled catalogue (`--no-bundled-catalogue` drops the latter).
 A record that references another file therefore needs that file on the command line; each message
 is printed under the file it concerns.

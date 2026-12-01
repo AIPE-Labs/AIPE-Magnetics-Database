@@ -15,7 +15,7 @@ builds, validates and publishes that dataset and reads it back at a pinned commi
 Its Parquet view loads without this package: `datasets.load_dataset("AIPE-Labs/AIPE-Magnetics-Dataset", "core_loss")`.
 
 This repository serves data only. Loss models, fitting and component design live in
-[AIPE-Magnetics-Design](https://github.com/FulongLi/AIPE-Magnetics-Design).
+[AIPE-Magnetics-Design](https://github.com/AIPE-Labs/AIPE-Magnetics-Design).
 
 ## Explore Online
 

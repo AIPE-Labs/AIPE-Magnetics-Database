@@ -47,18 +47,17 @@ def test_manifest_documentation_and_evidence_paths_exist():
     assert not any(standalone.values()), "standalone operation must not require orchestrator, registry, experts, commercial software or LLM keys"
 
 
-def test_legacy_v01_artefacts_are_unchanged_since_the_v01_release():
-    """The v0.1 files must stay byte-identical (modulo line endings) to commit f73b0cd (merge of PR #1)."""
-    import subprocess
-
-    legacy = ["schemas/magnetic-record.schema.json", "scripts/validate.py", "importers/json_record.py",
-              "examples/synthetic-transformer.json", "tests/test_records.py"]
-    for rel in legacy:
-        assert (ROOT / rel).exists(), rel
-        blob = subprocess.run(["git", "show", f"f73b0cd:{rel}"], capture_output=True, cwd=ROOT)
-        if blob.returncode != 0:
-            continue  # not a git checkout with history (e.g. sdist); presence was checked above
-        assert blob.stdout.replace(b"\r\n", b"\n") == (ROOT / rel).read_bytes().replace(b"\r\n", b"\n"), f"{rel} changed since v0.1"
+def test_kept_v01_inputs_are_unchanged_and_the_removed_v01_tooling_stays_out():
+    """The v0.1 schema (packaged) and the v0.1 example are the inputs of the v0.1 -> v0.2 migration and stay as they are;
+    the v0.1 repository tooling was removed after v0.3.0 and remains available at that tag."""
+    kept = {"src/aipe_magnetics_database/schemas/v0.1/magnetic-record.schema.json": "79bc3b1c2d6cca6ab49edc6ca507dd849c350391778e4b0c94af11c7a4593aee",
+            "examples/synthetic-transformer.json": "c5fcc01ce2362bc69e339b2d9d657a49da62928674b6e14219730d9fd87ff568"}
+    for rel, digest in kept.items():
+        assert hashlib.sha256((ROOT / rel).read_bytes().replace(b"\r\n", b"\n")).hexdigest() == digest, f"{rel} changed"
+    for rel in ("schemas/magnetic-record.schema.json", "scripts/validate.py", "importers/json_record.py", "tests/test_records.py"):
+        assert not (ROOT / rel).exists(), f"{rel} was removed after v0.3.0 (see CHANGELOG.md)"
+    changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+    assert "tree/v0.3.0" in changelog and "tree/v0.3.0" in (ROOT / "CONTRIBUTING.md").read_text(encoding="utf-8")
 
 
 def test_no_api_keys_or_cloud_endpoints_in_package():

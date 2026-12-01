@@ -6,7 +6,7 @@ The data live in three layers:
 | --- | --- | --- |
 | 1 | [`AIPE-Labs/AIPE-Magnetics-Dataset`](https://huggingface.co/datasets/AIPE-Labs/AIPE-Magnetics-Dataset) (Hugging Face) | storage: original files, normalised v0.2 records, large tables, manifests, versioned releases |
 | 2 | this repository | Database Manager: source registry, acquisition, importers, validation, quality checks, publishing, API / CLI / MCP, Data Explorer |
-| 3 | [AIPE-Magnetics-Design](https://github.com/FulongLi/AIPE-Magnetics-Design) | engineering application; reads data only through this package |
+| 3 | [AIPE-Magnetics-Design](https://github.com/AIPE-Labs/AIPE-Magnetics-Design) | engineering application; reads data only through this package |
 
 GitHub keeps the code, the registry, the normalised records small enough for Git (bundled into the wheel for offline
 use) and `data/huggingface.json`, which pins the published release. Large sidecars and the original files live on
