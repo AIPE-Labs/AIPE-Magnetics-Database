@@ -86,3 +86,48 @@ def test_data_contribution_forms_are_valid_and_keep_the_rules():
     page = (ROOT / "docs" / "contributing-data.md").read_text(encoding="utf-8")
     for rule in ("listed as a reference only", "Nothing is imported automatically", "a person reviews", "Missing values are left missing"):
         assert rule in page, rule
+
+
+def _release_notes_module():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("release_notes", ROOT / "tools" / "release_notes.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_release_notes_are_the_changelog_section_of_the_version():
+    notes = _release_notes_module()
+    assert notes.project_version((ROOT / "pyproject.toml").read_text(encoding="utf-8")) == __version__
+    changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+    current = notes.changelog_section(changelog, __version__)
+    assert current and "## " not in current.replace("### ", "") and not current.startswith("#")
+    assert notes.changelog_section(changelog, "0.3.0").startswith("Released 2026-11-27 (tag `v0.3.0`)")
+    assert notes.changelog_section(changelog, "0.2.0").startswith("Branch `feature/aipe-magnetics-v0.2`")  # heading with a subtitle
+    assert notes.changelog_section(changelog, "9.9.9") is None
+    assert notes.changelog_section("# Changelog\n\n## 1.0.0\n\n## 0.9.0\n\ntext\n", "1.0.0") is None  # empty section: no release
+    assert notes.changelog_section("## 1.0.0\r\n\r\n- a\r\n\r\n## 0.9.0\r\n- b\r\n", "1.0.0") == "- a"
+    assert notes.changelog_section("## 1.0.01\n\n- a\n", "1.0.0") is None
+    assert notes.main(["notes", "9.9.9"]) == 3 and notes.main(["version"]) == 0 and notes.main([]) == 2
+
+
+def test_release_workflow_runs_after_ci_on_main_and_never_publishes_to_hugging_face():
+    text = (ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")
+    workflow = yaml.safe_load(text)
+    trigger = workflow[True]  # YAML 1.1 reads the key "on" as true
+    assert list(trigger) == ["workflow_run"]
+    ci = yaml.safe_load((ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
+    assert trigger["workflow_run"] == {"workflows": [ci["name"]], "types": ["completed"], "branches": ["main"]}
+    assert workflow["permissions"] == {"contents": "write"}
+    job = workflow["jobs"]["release"]
+    for condition in ("conclusion == 'success'", "event == 'push'", "head_branch == 'main'", "head_repository.full_name == github.repository"):
+        assert condition in job["if"], condition
+    code = "\n".join(line for line in text.splitlines() if not line.lstrip().startswith("#"))
+    assert "github.token" in code and "secrets." not in code
+    for forbidden in ("publish-huggingface", "huggingface", "hub publish", "workflow_dispatch", "workflow_call", "uses: ./"):
+        assert forbidden not in code.lower(), forbidden
+    plan, create = job["steps"][1]["run"], job["steps"][2]
+    assert 'git ls-remote --exit-code --tags origin "refs/tags/${tag}"' in plan and "nothing to do" in plan
+    assert create["if"] == "steps.plan.outputs.release == 'true'" and '--target "${SHA}"' in create["run"]
+    publish = yaml.safe_load((ROOT / ".github" / "workflows" / "publish-huggingface.yml").read_text(encoding="utf-8"))[True]
+    assert "workflow_run" not in publish and "release" not in publish and set(publish) == {"push", "workflow_dispatch"}

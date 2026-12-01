@@ -1,8 +1,15 @@
 # Changelog
 
 
-## Unreleased
+## 0.3.1
 
+Tag `v0.3.1`, created by the release workflow. No committed data record and no file of the Hugging Face release
+`2cca63a2` changed in this version.
+
+- **Release workflow** (`.github/workflows/release.yml`): after the CI workflow succeeds on `main`, a version in
+  `pyproject.toml` that has no tag and has a section in this changelog is tagged at the tested commit and published as
+  a GitHub Release with that section as its notes (`tools/release_notes.py`). It does nothing when the tag exists, and
+  it neither triggers nor includes the Hugging Face publication, which stays manual.
 - **Contribution door for measured data**: issue forms to offer measurements (who measured, what, how, on which
   equipment, the licence granted; a DOI deposit is required) and for rights holders to grant or clarify redistribution
   rights, and [docs/contributing-data.md](docs/contributing-data.md) on what happens to a contribution (submitted,

@@ -48,5 +48,14 @@ the v0.1 -> v0.2 migration and its tests read them: the packaged schema
 The Python API, CLI and MCP tools are read-only and return units and provenance with every value
 ([docs/api.md](docs/api.md)).
 
-Published raw files on Hugging Face are immutable. Releases are reviewed by a person before they are merged or
-published; nothing is auto-merged.
+## Releases
+
+A release is a pull request that sets the new version (`pyproject.toml`, `src/aipe_magnetics_database/__init__.py`, the
+plugin and marketplace manifests, `aipe.yaml`, the README) and adds a `## <version>` section to `CHANGELOG.md`;
+`tests/release` checks that these agree. After it is merged and the CI workflow has succeeded on `main`,
+`.github/workflows/release.yml` creates the tag `v<version>` at that commit and a GitHub Release with the changelog
+section as its notes. It does nothing when the tag exists. The version in the data records is the importer version
+(`ingest.common.IMPORTER_VERSION`), so a release does not touch committed data ([docs/ingestion.md](docs/ingestion.md)).
+
+Publishing to Hugging Face is a separate, manual workflow and is not part of a release. Published raw files on Hugging
+Face are immutable. Releases are reviewed by a person before they are merged or published; nothing is auto-merged.
