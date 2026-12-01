@@ -92,6 +92,11 @@ def test_curated_cores_carry_datasheet_effective_parameters():
     area = core["quantities"]["effective_parameters"]["values"]["effective_area"]
     assert area["unit"] == "m^2" and area["original"] == {"unit": "mm^2", "value": 535.0}
     assert core["quantities"]["effective_parameters"]["data_class"] == "manufacturer_datasheet"
+    by_name = api.core_view("E 65/32/27")["answered_by"]  # the curated core shadows the MAS shape of the same name, visibly
+    assert by_name["record"] == "core.tdk-e65-32-27" and by_name["source_id"] == "aipe_curated"
+    assert by_name["also_matches"] == [api.get_core("E 65/32/27")["id"]]
+    assert api.core_view(by_name["also_matches"][0])["answered_by"] == {"record": by_name["also_matches"][0], "source_id": "openmagnetics_mas",
+                                                                          "kind": "shape"}
     assert api.list_core_views(kind="parts", use=["magnetic_circuit_from_effective_parameters"], limit=5) == []
 
 

@@ -22,7 +22,7 @@ import functools
 from pathlib import Path
 from typing import Any, Iterable
 
-from aipe_magnetics_database.common.errors import InvalidInputError
+from aipe_magnetics_database.common.errors import DataNotFoundError, InvalidInputError
 from aipe_magnetics_database.store import MagneticDatabase, open_database
 
 VIEW_ID = "aipe.magnetics.design-view/0.1"
@@ -246,6 +246,8 @@ class DesignView:
                     q[name] |= {"status": "partial", "reason": f"not stored: {', '.join(lacking)}"}
             dims = (props.get("dimensions") or {}).get("values") or {}
             q["dimensions"] = ({"status": "present", "names": sorted(dims), "nominal_names": sorted(dims), "naming": "AIPE outline names",
+                                "basis": "datasheet outline values as transcribed; the record does not state whether a value is "
+                                         "nominal or a tolerance limit",
                                 "values": dims} if dims else _missing("no dimensions are stored"))
             q["mass"] = {"status": "present", "value": props["mass"]} if props.get("mass") else _missing("no mass is stored")
             gaps = props.get("air_gap_options") or []
@@ -301,7 +303,16 @@ class DesignView:
         """Design view of one core: MAS shape or manufacturer part, or a curated datasheet core (id, name, part number, alias)."""
         rec = self._find_core(query)
         header, quantities = self._core_quantities(rec)
+        answered = {"record": rec["id"], "source_id": rec["_source"], "kind": header["kind"]}
+        if header["kind"] == "curated_core":  # a curated core answers before a MAS record of the same name; say so
+            try:
+                other = self.db.core(query)
+                answered["also_matches"] = [other["id"]]
+                answered["note"] = "the curated datasheet core answers this query; the source record of the same name is reachable by its id"
+            except DataNotFoundError:
+                pass
         return {"view": VIEW_ID, "id": rec["id"], "name": rec["name"], "part_number": rec["properties"].get("part_number"), **header,
+                "answered_by": answered,
                 "quantities": quantities, "uses": _uses(quantities, CORE_USES),
                 "provenance": {"source_id": rec["_source"], "license": rec["license"],
                                "data_class": rec.get("extensions", {}).get("aipe.data", {}).get("data_class", "manufacturer_datasheet"),

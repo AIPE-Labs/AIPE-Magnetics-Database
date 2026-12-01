@@ -97,6 +97,7 @@ status), `loss_model_architectures`, `uses` (use -> bool).
 { "view": ..., "id": "core.mas-part-00001", "name": "E 100/60/28 - 3C90 - Ungapped", "part_number": "E100/60/28-3C90",
   "kind": "part" | "shape" | "curated_core", "family": "e", "manufacturer": "Ferroxcube",
   "shape": {"id": "core.mas-shape-00142", "name": "E 100/60/28"},      # parts only
+  "answered_by": {"record": <id>, "source_id": ..., "kind": ..., "also_matches": [<id>]},   # which record answered
   "quantities": { ... every name of CORE_QUANTITIES ... }, "uses": { ... },
   "provenance": {"source_id", "license", "data_class", "evidence": [...], "quality": {...}} }
 ```
@@ -104,7 +105,7 @@ status), `loss_model_architectures`, `uses` (use -> bool).
 | quantity | fields besides `status` |
 | --- | --- |
 | `effective_parameters` | `values`: `effective_area`, `effective_length`, `effective_volume`, `minimum_area` (typed, SI), `data_class`; only where a source publishes them |
-| `dimensions` | MAS: `unit` (`m`), `names` (all dimension letters of the record), `nominal_names`, `nominal` (letter -> m), `tolerance_range` (letter -> `{minimum_m, maximum_m}`), `shape_record`, `flags`. Curated: `names`, `values` (typed, AIPE outline names) |
+| `dimensions` | MAS: `unit` (`m`), `names` (all dimension letters of the record), `nominal_names`, `nominal` (letter -> m), `tolerance_range` (letter -> `{minimum_m, maximum_m}`), `shape_record`, `flags`. Curated: `names`, `values` (typed, AIPE outline names), `basis` |
 | `winding_window` | `values`: `window_area`, `bobbin_window_area`, `mean_turn_length` |
 | `mass` | `value` |
 | `material` | `materials`: `{record, canonical, name}` per material reference |
@@ -118,6 +119,13 @@ OpenMagnetics MAS publishes dimensions, not effective parameters, so `effective_
 them from `dimensions`. **Check set:** only the five curated TDK cores carry datasheet effective parameters
 (`data_class: manufacturer_datasheet`): E 65/32/27, E 70/33/32, ETD 59/31/22, PM 87/70 and UU 93/152/30. That is all
 a design tool can test a computed Ae / le / Ve against from this repository.
+
+A curated core answers a query by name before a MAS record of the same name (`E 65/32/27`); `answered_by` then
+lists the MAS record under `also_matches`, and that record is reachable by its id.
+
+The curated records do not state whether an outline dimension is nominal or a tolerance limit (`basis`). For
+E 65/32/27 and E 70/33/32 the stored values equal limits of the MAS tolerance ranges of the same shape: the maximum for
+height, depth and centre-leg width, the minimum for window height and width. Treat them as limit values, not midpoints.
 
 `list_core_views` returns `id`, `name`, `part_number`, `kind`, `family`, `manufacturer`, `source_id`,
 `dimension_names`, `nominal_dimension_names`, `status`, `uses`.

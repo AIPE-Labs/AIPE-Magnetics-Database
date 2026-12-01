@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "aipe-magnetics-database"
-version = "0.3.0"
+version = "0.4.0"
 description = "AIPE Magnetics Database: standardised, provenance-tracked magnetic material, core-geometry and measurement data (Magnetic Data Schema v0.2) with query API, CLI and MCP server."
 readme = "README.md"
 requires-python = ">=3.10"

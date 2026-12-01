@@ -18,8 +18,8 @@ capabilities:
   - magnetics-material-lookup
   - magnetics-measurement-query
   - magnetics-data-provenance
-  - magnetics-mcp-server
-  - magnetics-agent-plugin
+  - magnetics-data-mcp-server
+  - magnetics-data-agent-plugin
 inputs:
   - name: magnetic-record
     description: "Magnetic record (schema 0.1.0 or 0.2.0) with explicit evidence and SI units."
@@ -37,7 +37,7 @@ compatibility: {core: 0.1.x, engineering_state: 0.1.x, integration: native}
 tools:
   - id: python
     name: Python
-    capabilities: [magnetics-record-schema, magnetics-data-import, magnetics-data-validation, magnetics-data-migration, magnetics-waveform-storage, magnetics-source-adapters, magnetics-material-lookup, magnetics-measurement-query, magnetics-data-provenance, magnetics-mcp-server]
+    capabilities: [magnetics-record-schema, magnetics-data-import, magnetics-data-validation, magnetics-data-migration, magnetics-waveform-storage, magnetics-source-adapters, magnetics-material-lookup, magnetics-measurement-query, magnetics-data-provenance, magnetics-data-mcp-server]
     licence_class: open_source
     optional: false
     interfaces: [cli, python, mcp]
@@ -48,7 +48,7 @@ tools:
       - "Schema validation is not an independent experimental verification; third-party values are unreviewed."
   - id: mcp-python-sdk
     name: Model Context Protocol Python SDK
-    capabilities: [magnetics-mcp-server]
+    capabilities: [magnetics-data-mcp-server]
     licence_class: open_source
     optional: true
     interfaces: [mcp]
@@ -57,7 +57,7 @@ tools:
     limitations: ["Local stdio transport only; read-only tools."]
   - id: claude-code
     name: Claude Code
-    capabilities: [magnetics-agent-plugin]
+    capabilities: [magnetics-data-agent-plugin]
     licence_class: free_proprietary
     optional: true
     interfaces: [cli]
@@ -66,7 +66,7 @@ tools:
     limitations: ["Host only; all data come from the Python package through the MCP server or CLI."]
   - id: codex-cli
     name: OpenAI Codex CLI
-    capabilities: [magnetics-agent-plugin]
+    capabilities: [magnetics-data-agent-plugin]
     licence_class: open_source
     optional: true
     interfaces: [cli]
@@ -115,7 +115,7 @@ documentation:
   - LICENSING.md
 extensions:
   aipe.magnetics:
-    package: aipe-magnetics-database 0.3.0
+    package: aipe-magnetics-database 0.4.0
     python: ">=3.10"
     runtime_requirements:
       required: [numpy, pydantic, jsonschema, referencing]

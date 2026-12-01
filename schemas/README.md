@@ -20,6 +20,11 @@ record schema is
 `https://raw.githubusercontent.com/FulongLi/AIPE-Magnetics-Database/v0.2.0/schemas/v0.2/magnetic-record.schema.json`;
 there are no remote `$ref`s.
 
+**Rule for `$id`s.** A `$id` is an identifier, not a link. The ids of the published schema versions (0.1.0, 0.2.0 and
+the state schema v0.3.0) name `FulongLi/AIPE-Magnetics-Database`, where the repository lived when they were published,
+and they stay as they are: a published schema version never changes its id. The next schema version takes its ids
+from `https://raw.githubusercontent.com/AIPE-Labs/AIPE-Magnetics-Database/`. No data record refers to a `$id`.
+
 ## What the generated JSON Schema enforces (and what it does not)
 
 * Structure of the envelope and of every kind's `properties` object (`additionalProperties: false`

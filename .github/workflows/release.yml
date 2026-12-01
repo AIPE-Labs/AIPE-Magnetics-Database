@@ -1,0 +1,67 @@
+name: Release
+# After the CI workflow has succeeded for a push to main: if v<version> (pyproject.toml) has no tag yet and CHANGELOG.md
+# has a section "## <version>", create that tag at the tested commit and a GitHub Release whose notes are that section.
+# Does nothing when the tag exists or the changelog has no section for the version.
+#
+# It uses the workflow's own token. A tag or release created with that token starts no other workflow, and this
+# workflow neither calls nor includes the Hugging Face publication, which stays a manual dispatch.
+on:
+  workflow_run:
+    workflows: ["AIPE Magnetics Database"]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: tag and release the version in pyproject.toml
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    env:
+      SHA: ${{ github.event.workflow_run.head_sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+      - name: Decide whether this commit is an unreleased version
+        id: plan
+        run: |
+          version="$(python3 tools/release_notes.py version)"
+          tag="v${version}"
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+          echo "tag=${tag}" >> "$GITHUB_OUTPUT"
+          status=0
+          git ls-remote --exit-code --tags origin "refs/tags/${tag}" > /dev/null || status=$?
+          if [ "${status}" -eq 0 ]; then
+            echo "Tag ${tag} exists: nothing to do." | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "release=false" >> "$GITHUB_OUTPUT"
+          elif [ "${status}" -ne 2 ]; then
+            echo "::error::could not read the tags of the repository (git ls-remote exit ${status})"
+            exit 1
+          elif python3 tools/release_notes.py notes "${version}" > release-notes.md; then
+            echo "Releasing ${tag} at ${SHA}." | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "release=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "CHANGELOG.md has no section for ${version}: nothing to do." | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "release=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Create the tag and the GitHub Release
+        if: steps.plan.outputs.release == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.plan.outputs.tag }}
+          VERSION: ${{ steps.plan.outputs.version }}
+        run: |
+          gh release create "${TAG}" --repo "${GITHUB_REPOSITORY}" --target "${SHA}" \
+            --title "AIPE Magnetics Database ${VERSION}" --notes-file release-notes.md
+          echo "Created ${TAG}: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/releases/tag/${TAG}" >> "$GITHUB_STEP_SUMMARY"
