@@ -1,0 +1,28 @@
+name: AIPE Magnetics Database (macOS)
+# The same tests as the "test" job of ci.yml, on macOS, in a workflow of their own. macOS runners are often not
+# available in time: GitHub then cancels the queued job without running a step, which used to turn the whole CI run
+# red and stopped the release trigger. Here that only affects this workflow. Its result stays visible on every commit
+# and pull request, and a real test failure on macOS still shows as a failed run. Linux and Windows stay in ci.yml,
+# whose result alone decides the release workflow.
+on: [push, pull_request]
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: test (macos-latest, py3.12)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # the first-MAS-import preservation check reads git history
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - name: Install package with development extras
+        run: python -m pip install --upgrade pip && python -m pip install -e ".[dev]"
+      - name: Unit, data, store, ingestion and interface tests
+        run: python -m pytest -q
+      - name: Validate every committed record (schema v0.2, references, canonical layer)
+        run: aipe-magnetics-db validate

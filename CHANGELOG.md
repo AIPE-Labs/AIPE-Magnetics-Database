@@ -3,6 +3,11 @@
 
 ## Unreleased
 
+- CI: the macOS tests moved from `ci.yml` into a workflow of their own (`ci-macos.yml`, Python 3.12), approved by the
+  owner. On 2026-12-01 queued macOS jobs were repeatedly cancelled by GitHub without getting a runner; each time the CI
+  run turned red and the release workflow was skipped until the job was re-run. The macOS result stays visible on every
+  commit and a real failure there still shows as a failed run, but it no longer decides the CI result or the release
+  trigger. Linux and Windows are unchanged. No test was removed; macOS with Python 3.10 is no longer run.
 - Design view: the angle `alpha` of the five MAS PM shapes is reported as `angles_deg`, no longer among the nominal
   lengths in metres (the records keep it in `dimensions_nominal_m`; no record changed).
 - Documentation: basis of the outline dimensions of the five curated cores, from a comparison with the MAS tolerance

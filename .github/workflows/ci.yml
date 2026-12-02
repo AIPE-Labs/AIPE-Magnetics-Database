@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: [ubuntu-latest, windows-latest]   # macOS runs in ci-macos.yml and does not decide this workflow's result
         python: ['3.10', '3.12']
     steps:
       - uses: actions/checkout@v4
