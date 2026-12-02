@@ -131,3 +131,16 @@ def test_release_workflow_runs_after_ci_on_main_and_never_publishes_to_hugging_f
     assert create["if"] == "steps.plan.outputs.release == 'true'" and '--target "${SHA}"' in create["run"]
     publish = yaml.safe_load((ROOT / ".github" / "workflows" / "publish-huggingface.yml").read_text(encoding="utf-8"))[True]
     assert "workflow_run" not in publish and "release" not in publish and set(publish) == {"push", "workflow_dispatch"}
+
+
+def test_macos_tests_run_in_their_own_workflow_and_do_not_decide_the_release():
+    ci = yaml.safe_load((ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
+    assert ci["jobs"]["test"]["strategy"]["matrix"]["os"] == ["ubuntu-latest", "windows-latest"]
+    mac = yaml.safe_load((ROOT / ".github" / "workflows" / "ci-macos.yml").read_text(encoding="utf-8"))
+    assert mac["name"] != ci["name"] and mac[True] == ["push", "pull_request"] and mac["permissions"] == {"contents": "read"}
+    job = mac["jobs"]["test"]
+    assert job["runs-on"] == "macos-latest" and "continue-on-error" not in job  # a real failure stays a failed run
+    runs = [step.get("run", "") for step in job["steps"]]
+    assert "python -m pytest -q" in runs and "aipe-magnetics-db validate" in runs
+    release = yaml.safe_load((ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8"))
+    assert release[True]["workflow_run"]["workflows"] == [ci["name"]]
