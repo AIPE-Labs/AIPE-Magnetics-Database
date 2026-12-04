@@ -192,6 +192,9 @@ def test_readme_serves_as_pypi_long_description():
 
 
 def test_no_gpl_format_plugin_is_required():
-    deps = _toml(ROOT / "pyproject.toml")["project"]["dependencies"]
+    text = (ROOT / "pyproject.toml").read_text(encoding="utf-8")  # read as text: the Python 3.10 TOML shim has no multi-line arrays
+    block = re.search(r"^dependencies = \[\n(.*?)^\]", text, re.M | re.S).group(1)
+    deps = re.findall(r'^\s*"([^"]+)",?\s*$', block, re.M)
+    assert len(deps) >= 4
     assert any(d.startswith("jsonschema[format-nongpl]") for d in deps) and not any(d.startswith("jsonschema[format]") for d in deps)
     assert not any("@" in d or "git+" in d for d in deps), "PyPI refuses direct-URL dependencies"
