@@ -115,7 +115,7 @@ documentation:
   - LICENSING.md
 extensions:
   aipe.magnetics:
-    package: aipe-magnetics-database 0.4.0
+    package: aipe-magnetics-database 0.4.1
     python: ">=3.10"
     runtime_requirements:
       required: [numpy, pydantic, jsonschema, referencing]

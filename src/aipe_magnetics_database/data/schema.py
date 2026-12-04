@@ -378,7 +378,7 @@ def _format_checker() -> FormatChecker:
     checker = FormatChecker()
     missing = {"date-time", "uri-reference"} - set(checker.checkers)
     if missing:
-        raise DataIntegrityError(f"jsonschema format checkers unavailable: {sorted(missing)}; install 'jsonschema[format]'",
+        raise DataIntegrityError(f"jsonschema format checkers unavailable: {sorted(missing)}; install 'jsonschema[format-nongpl]'",
                                  details={"missing": sorted(missing)})
     return checker
 
