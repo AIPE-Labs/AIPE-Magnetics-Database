@@ -51,10 +51,12 @@ The Python API, CLI and MCP tools are read-only and return units and provenance 
 ## Releases
 
 A release is a pull request that sets the new version (`pyproject.toml`, `src/aipe_magnetics_database/__init__.py`, the
-plugin and marketplace manifests, `aipe.yaml`, the README) and adds a `## <version>` section to `CHANGELOG.md`;
+plugin and marketplace manifests, `aipe.yaml`, the README and the tag in the README's links) and adds a `## <version>` section to `CHANGELOG.md`;
 `tests/release` checks that these agree. After it is merged and the CI workflow has succeeded on `main`,
 `.github/workflows/release.yml` creates the tag `v<version>` at that commit and a GitHub Release with the changelog
-section as its notes. It does nothing when the tag exists. The macOS tests run in
+section as its notes, then builds the sdist and the wheel from that tag and uploads them to PyPI by Trusted Publishing
+(environment `pypi`; no token). It does nothing when the tag exists. If the upload fails, use "Re-run failed jobs" on
+that run; to publish an existing tag by hand, start the Release workflow with the tag as input. The macOS tests run in
 `.github/workflows/ci-macos.yml` and do not hold a release back; look at their result before merging. The version in the data records is the importer version
 (`ingest.common.IMPORTER_VERSION`), so a release does not touch committed data ([docs/ingestion.md](docs/ingestion.md)).
 

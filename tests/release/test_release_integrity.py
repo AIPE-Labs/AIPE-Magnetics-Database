@@ -115,22 +115,51 @@ def test_release_workflow_runs_after_ci_on_main_and_never_publishes_to_hugging_f
     text = (ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")
     workflow = yaml.safe_load(text)
     trigger = workflow[True]  # YAML 1.1 reads the key "on" as true
-    assert list(trigger) == ["workflow_run"]
+    assert set(trigger) == {"workflow_run", "workflow_dispatch"}
     ci = yaml.safe_load((ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
     assert trigger["workflow_run"] == {"workflows": [ci["name"]], "types": ["completed"], "branches": ["main"]}
-    assert workflow["permissions"] == {"contents": "write"}
+    assert list(trigger["workflow_dispatch"]["inputs"]) == ["tag"] and trigger["workflow_dispatch"]["inputs"]["tag"]["required"] is True
+    assert workflow["permissions"] == {}, "every job states its own permissions"
     job = workflow["jobs"]["release"]
-    for condition in ("conclusion == 'success'", "event == 'push'", "head_branch == 'main'", "head_repository.full_name == github.repository"):
+    assert job["permissions"] == {"contents": "write"}
+    for condition in ("github.event_name == 'workflow_run'", "conclusion == 'success'", "event == 'push'", "head_branch == 'main'",
+                      "head_repository.full_name == github.repository"):
         assert condition in job["if"], condition
     code = "\n".join(line for line in text.splitlines() if not line.lstrip().startswith("#"))
-    assert "github.token" in code and "secrets." not in code
-    for forbidden in ("publish-huggingface", "huggingface", "hub publish", "workflow_dispatch", "workflow_call", "uses: ./"):
+    assert "secrets." not in code and "password" not in code.lower() and "token:" not in code.replace("id-token:", "")
+    for forbidden in ("publish-huggingface", "huggingface", "hub publish", "hf_", "workflow_call", "uses: ./"):
         assert forbidden not in code.lower(), forbidden
-    plan, create = job["steps"][1]["run"], job["steps"][2]
+    plan = next(step for step in job["steps"] if step.get("id") == "plan")["run"]
+    create = next(step for step in job["steps"] if step.get("id") == "create")
     assert 'git ls-remote --exit-code --tags origin "refs/tags/${tag}"' in plan and "nothing to do" in plan
-    assert create["if"] == "steps.plan.outputs.release == 'true'" and '--target "${SHA}"' in create["run"]
+    assert create["if"] == "steps.plan.outputs.release == 'true'" and '--target "${SHA}"' in create["run"] and "created=true" in create["run"]
     publish = yaml.safe_load((ROOT / ".github" / "workflows" / "publish-huggingface.yml").read_text(encoding="utf-8"))[True]
     assert "workflow_run" not in publish and "release" not in publish and set(publish) == {"push", "workflow_dispatch"}
+
+
+def test_pypi_upload_uses_trusted_publishing_and_only_follows_a_release_made_by_the_same_run():
+    workflow = yaml.safe_load((ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8"))
+    jobs = workflow["jobs"]
+    assert list(jobs) == ["release", "build", "publish"]
+    build, publish = jobs["build"], jobs["publish"]
+    # the names PyPI's trusted publisher is registered with
+    assert publish["environment"] == {"name": "pypi", "url": "https://pypi.org/project/aipe-magnetics-database/"}
+    assert _toml(ROOT / "pyproject.toml")["project"]["name"] == "aipe-magnetics-database"
+    # the OIDC permission sits on the upload job only, and that job runs no code of this repository
+    assert publish["permissions"] == {"id-token": "write"} and build["permissions"] == {"contents": "read"}
+    assert all("run" not in step for step in publish["steps"])
+    uses = [step["uses"] for job in jobs.values() for step in job["steps"] if "uses" in step]
+    assert len(uses) == 4 and uses[0].startswith("actions/checkout@") and all(re.fullmatch(r"[\w.-]+/[\w.-]+@[0-9a-f]{40}", u) for u in uses), "actions are pinned by commit"
+    assert uses[-1].startswith("pypa/gh-action-pypi-publish@") and "with" in publish["steps"][-1]
+    assert "password" not in publish["steps"][-1]["with"]
+    # build only after this run created the tag and the Release, or by hand for an existing tag
+    assert build["needs"] == "release" and publish["needs"] == "build"
+    assert "needs.release.outputs.created == 'true'" in build["if"] and "github.event_name == 'workflow_dispatch'" in build["if"]
+    assert jobs["release"]["outputs"]["created"] == "${{ steps.create.outputs.created }}"
+    assert "needs.build.result == 'success'" in publish["if"]
+    script = "\n".join(step.get("run", "") for step in build["steps"])
+    for needed in ("does not match the package version", "is already on PyPI", "python\" -m build", "twine check --strict", "--self-test"):
+        assert needed in script, needed
 
 
 def test_macos_tests_run_in_their_own_workflow_and_do_not_decide_the_release():
@@ -144,3 +173,28 @@ def test_macos_tests_run_in_their_own_workflow_and_do_not_decide_the_release():
     assert "python -m pytest -q" in runs and "aipe-magnetics-db validate" in runs
     release = yaml.safe_load((ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8"))
     assert release[True]["workflow_run"]["workflows"] == [ci["name"]]
+
+
+def test_readme_serves_as_pypi_long_description():
+    """PyPI shows the README outside the repository: no relative links, repository links pinned to this version's tag."""
+    text = (ROOT / "README.md").read_text(encoding="utf-8")
+    assert not re.findall(r"\]\((?!https?://|#)[^)]+\)", text), "relative links do not work on PyPI"
+    base = "https://github.com/AIPE-Labs/AIPE-Magnetics-Database/blob/"
+    pinned = re.findall(re.escape(base) + r"([^/]+)/([^)#]+)", text)
+    assert len(pinned) >= 15
+    for ref, path in pinned:
+        assert ref == f"v{__version__}", f"README link to {path} is pinned to {ref}, not v{__version__}"
+        assert (ROOT / path).exists(), path
+    assert 'pip install "aipe-magnetics-database[mcp]"' in text and "pip install aipe-magnetics-database" in text
+    project = _toml(ROOT / "pyproject.toml")["project"]
+    assert project["readme"] == "README.md" and project["license"] in text and "LICENSING.md" in text
+    assert "as published by their sources" in text
+
+
+def test_no_gpl_format_plugin_is_required():
+    text = (ROOT / "pyproject.toml").read_text(encoding="utf-8")  # read as text: the Python 3.10 TOML shim has no multi-line arrays
+    block = re.search(r"^dependencies = \[\n(.*?)^\]", text, re.M | re.S).group(1)
+    deps = re.findall(r'^\s*"([^"]+)",?\s*$', block, re.M)
+    assert len(deps) >= 4
+    assert any(d.startswith("jsonschema[format-nongpl]") for d in deps) and not any(d.startswith("jsonschema[format]") for d in deps)
+    assert not any("@" in d or "git+" in d for d in deps), "PyPI refuses direct-URL dependencies"

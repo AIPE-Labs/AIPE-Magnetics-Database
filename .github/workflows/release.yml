@@ -1,18 +1,30 @@
 name: Release
 # After the CI workflow has succeeded for a push to main: if v<version> (pyproject.toml) has no tag yet and CHANGELOG.md
-# has a section "## <version>", create that tag at the tested commit and a GitHub Release whose notes are that section.
+# has a section "## <version>", create that tag at the tested commit and a GitHub Release whose notes are that section,
+# then build the sdist and the wheel from that tag and upload them to PyPI.
 # Does nothing when the tag exists or the changelog has no section for the version.
 #
-# It uses the workflow's own token. A tag or release created with that token starts no other workflow, and this
-# workflow neither calls nor includes the Hugging Face publication, which stays a manual dispatch.
+# PyPI upload: Trusted Publishing (GitHub OIDC), no token is stored anywhere. PyPI trusts exactly: owner AIPE-Labs,
+# repository AIPE-Magnetics-Database, workflow release.yml, environment pypi. The upload runs only when this run created
+# the tag and the Release, or when the workflow is started by hand with an existing tag. If the upload fails (for example
+# because the publisher is not configured on PyPI yet), "Re-run failed jobs" repeats the build and the upload only: the
+# tag and the Release are not created twice. A version that is already on PyPI is refused before anything is built.
+#
+# The tag and the Release are made with the workflow's own token, which starts no other workflow. This workflow neither
+# calls nor includes the Hugging Face publication, which stays a manual dispatch of its own workflow.
 on:
   workflow_run:
     workflows: ["AIPE Magnetics Database"]
     types: [completed]
     branches: [main]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing tag to build and upload to PyPI, e.g. v0.4.1 (creates no tag and no GitHub Release)"
+        required: true
+        type: string
 
-permissions:
-  contents: write
+permissions: {}
 
 concurrency:
   group: release
@@ -22,15 +34,21 @@ jobs:
   release:
     name: tag and release the version in pyproject.toml
     if: >-
+      github.event_name == 'workflow_run' &&
       github.event.workflow_run.conclusion == 'success' &&
       github.event.workflow_run.event == 'push' &&
       github.event.workflow_run.head_branch == 'main' &&
       github.event.workflow_run.head_repository.full_name == github.repository
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      created: ${{ steps.create.outputs.created }}
+      tag: ${{ steps.plan.outputs.tag }}
     env:
       SHA: ${{ github.event.workflow_run.head_sha }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
         with:
           ref: ${{ github.event.workflow_run.head_sha }}
       - name: Decide whether this commit is an unreleased version
@@ -56,6 +74,7 @@ jobs:
             echo "release=false" >> "$GITHUB_OUTPUT"
           fi
       - name: Create the tag and the GitHub Release
+        id: create
         if: steps.plan.outputs.release == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
@@ -64,4 +83,80 @@ jobs:
         run: |
           gh release create "${TAG}" --repo "${GITHUB_REPOSITORY}" --target "${SHA}" \
             --title "AIPE Magnetics Database ${VERSION}" --notes-file release-notes.md
+          echo "created=true" >> "$GITHUB_OUTPUT"
           echo "Created ${TAG}: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/releases/tag/${TAG}" >> "$GITHUB_STEP_SUMMARY"
+
+  build:
+    name: build the sdist and the wheel from the tag
+    needs: release
+    # runs when this run created the tag and the Release, or on a manual run for an existing tag
+    if: >-
+      !cancelled() &&
+      ((github.event_name == 'workflow_run' && needs.release.result == 'success' && needs.release.outputs.created == 'true') ||
+       github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || needs.release.outputs.tag }}
+    steps:
+      - name: Check out the tag (no credentials are kept)
+        run: |
+          case "${TAG}" in
+            v[0-9]*) ;;
+            *) echo "::error::'${TAG}' is not a release tag (expected v<version>)"; exit 1 ;;
+          esac
+          git init --quiet .
+          git remote add origin "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}.git"
+          if ! git fetch --quiet --depth 1 origin "refs/tags/${TAG}:refs/tags/${TAG}"; then
+            echo "::error::tag ${TAG} does not exist in ${GITHUB_REPOSITORY}"; exit 1
+          fi
+          git checkout --quiet "refs/tags/${TAG}"
+      - name: Refuse a tag that is not the package version, or a version already on PyPI
+        run: |
+          version="$(python3 tools/release_notes.py version)"
+          if [ "v${version}" != "${TAG}" ]; then
+            echo "::error::tag ${TAG} does not match the package version ${version} in pyproject.toml at that commit"; exit 1
+          fi
+          code="$(curl --silent --output /dev/null --write-out '%{http_code}' "https://pypi.org/pypi/aipe-magnetics-database/${version}/json" || true)"
+          if [ "${code}" = "200" ]; then
+            echo "::error::aipe-magnetics-database ${version} is already on PyPI; a version cannot be uploaded twice. Release a new version instead."; exit 1
+          elif [ "${code}" != "404" ]; then
+            echo "::warning::could not ask PyPI whether ${version} exists (HTTP ${code}); the upload itself will refuse a duplicate"
+          fi
+          echo "Building aipe-magnetics-database ${version} from ${TAG}." >> "$GITHUB_STEP_SUMMARY"
+      - name: Build, check and try the distributions
+        run: |
+          python3 -m venv "${RUNNER_TEMP}/build-env"
+          "${RUNNER_TEMP}/build-env/bin/python" -m pip install --quiet --upgrade pip build twine
+          "${RUNNER_TEMP}/build-env/bin/python" -m build
+          "${RUNNER_TEMP}/build-env/bin/python" -m twine check --strict dist/*
+          python3 -m venv "${RUNNER_TEMP}/clean"
+          "${RUNNER_TEMP}/clean/bin/python" -m pip install --quiet dist/*.whl "mcp>=2,<3"
+          cd "${RUNNER_TEMP}"
+          "${RUNNER_TEMP}/clean/bin/python" -m aipe_magnetics_database.mcp.server --self-test
+          ls -l "${GITHUB_WORKSPACE}/dist"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
+        with:
+          name: pypi-dist
+          path: dist/
+          if-no-files-found: error
+
+  publish:
+    name: upload to PyPI (Trusted Publishing)
+    needs: build
+    if: "!cancelled() && needs.build.result == 'success'"
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/project/aipe-magnetics-database/
+    permissions:
+      id-token: write   # the only permission of this job: the OIDC token PyPI exchanges for a short-lived upload token
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
+        with:
+          name: pypi-dist
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086  # v1.14.3
+        with:
+          packages-dir: dist/

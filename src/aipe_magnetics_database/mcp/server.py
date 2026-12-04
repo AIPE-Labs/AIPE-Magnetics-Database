@@ -7,7 +7,7 @@
 * No loss prediction or design tools: those belong to the AIPE-Magnetics-Design server.
 * Unknown or misspelled tool arguments are rejected instead of being dropped silently.
 
-Run: ``aipe-magnetics-db-mcp`` (or ``python -m aipe_magnetics_database.mcp.server``); ``--self-test`` lists the tools.
+Run: ``aipe-magnetics-db-mcp`` (or ``python -m aipe_magnetics_database.mcp.server``); ``--self-test`` lists the tools and answers one query from the data store.
 """
 
 from __future__ import annotations
@@ -186,7 +186,11 @@ class _RejectUnknownArguments:
 
 
 def self_test() -> int:
-    """Build the server and list its tools; exit code 0 when tools are registered."""
+    """Build the server, list its tools and answer one real query from the data store.
+
+    Exit code 0 only when tools are registered AND the store holds data: materials, cores and measurement tables are
+    counted and one material is read back through a tool. A package without its data fails here instead of passing on
+    an empty database."""
     import anyio
 
     server = build_server()
@@ -195,8 +199,25 @@ def self_test() -> int:
         return [t.name for t in await server.list_tools()]
 
     names = anyio.run(_list)
-    print(json.dumps({"server": "aipe-magnetics-database", "version": __version__, "tools": names, "writes_files": False}, indent=2))
-    return 0 if names else 1
+    payload: dict[str, Any] = {"server": "aipe-magnetics-database", "version": __version__, "tools": names, "writes_files": False}
+    try:
+        import aipe_magnetics_database.api as api
+        counts = api.summary()["canonical"]
+        materials = api.list_materials()
+        first = api.material_view(materials[0]["id"]) if materials else None
+        cores = api.list_cores(limit=1)
+        payload["data"] = {"materials": len(materials), "measurement_records": counts.get("measurement_records", 0),
+                           "cores_readable": bool(cores), "sample_material": first and first["name"]}
+        problems = [name for name, ok in (("materials", len(materials) > 0), ("measurement_records", counts.get("measurement_records", 0) > 0),
+                                          ("cores", bool(cores)), ("material query", first is not None)) if not ok]
+    except (AIPEMagneticsError, OSError, ValueError, KeyError) as error:
+        payload["data"] = None
+        problems = [f"data store not readable: {getattr(error, 'message', error)}"]
+    payload["ok"] = bool(names) and not problems
+    if problems:
+        payload["problems"] = problems
+    print(json.dumps(payload, indent=2))
+    return 0 if payload["ok"] else 1
 
 
 def main(argv: list[str] | None = None) -> int:

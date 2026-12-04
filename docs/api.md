@@ -38,7 +38,7 @@ Unknown arguments are rejected. Plugins for Claude Code (`plugins/claude/aipe-ma
 start this server; install the package first:
 
 ```sh
-pip install "aipe-magnetics-database[mcp] @ git+https://github.com/AIPE-Labs/AIPE-Magnetics-Database.git"
+pip install "aipe-magnetics-database[mcp]"   # from source: "aipe-magnetics-database[mcp] @ git+https://github.com/AIPE-Labs/AIPE-Magnetics-Database.git"
 # Claude Code
 claude plugin marketplace add AIPE-Labs/AIPE-Magnetics-Database
 claude plugin install aipe-magnetics-database@aipe-magnetics-database

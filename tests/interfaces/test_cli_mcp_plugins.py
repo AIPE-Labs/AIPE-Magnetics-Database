@@ -36,6 +36,29 @@ def test_mcp_self_test_lists_read_only_tools():
     assert {"find_measurements", "get_table", "provenance", "get_material", "material_view", "list_material_views", "core_view",
             "list_core_views", "view_coverage"} <= set(payload["tools"])
     assert not {t for t in payload["tools"] if re.search(r"design|estimate|optimi", t)}
+    assert payload["ok"] is True and payload["data"]["materials"] > 1000 and payload["data"]["measurement_records"] > 1700
+    assert payload["data"]["cores_readable"] is True and payload["data"]["sample_material"]
+
+
+def test_mcp_self_test_fails_without_data(monkeypatch, capsys, tmp_path):
+    """A self-test that passes on an empty database says nothing: without the data store it must fail."""
+    pytest.importorskip("mcp")
+    import aipe_magnetics_database.store as store
+    from aipe_magnetics_database.common.errors import DataNotFoundError
+    from aipe_magnetics_database.mcp import server
+
+    def no_data(root=None):
+        raise DataNotFoundError("AIPE Magnetics data store not found")
+
+    monkeypatch.setattr(store, "data_root", no_data)
+    store.open_database.cache_clear()
+    try:
+        assert server.self_test() == 1
+    finally:
+        store.open_database.cache_clear()
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["ok"] is False and payload["data"] is None and "data store not readable" in payload["problems"][0]
+    assert payload["tools"], "the tools still register; it is the data that is missing"
 
 
 @pytest.mark.parametrize("manifest", ["plugins/claude/aipe-magnetics-database/.claude-plugin/plugin.json",

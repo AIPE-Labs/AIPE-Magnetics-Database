@@ -68,24 +68,30 @@ jobs:
       - run: git status --porcelain && test -z "$(git status --porcelain -- data docs)"
 
   clean-install:
-    name: clean-environment install from wheel (data bundled, no scipy)
+    name: build sdist and wheel, twine check, clean-environment install (data bundled, no scipy)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - name: Build wheel
-        run: python -m pip install --upgrade pip build && python -m build --wheel
-      - name: Install into a fresh virtual environment and query offline
+      - name: Build the sdist and, from it, the wheel; check that PyPI would accept them
+        run: |
+          python -m pip install --upgrade pip build twine
+          python -m build
+          python -m twine check --strict dist/*
+          ls -l dist
+      - name: Install the wheel alone into a fresh virtual environment and query it offline
         run: |
           python -m venv /tmp/clean
           /tmp/clean/bin/python -m pip install dist/*.whl "mcp>=2,<3"
           cd /tmp
           /tmp/clean/bin/aipe-magnetics-db info
-          /tmp/clean/bin/aipe-magnetics-db measurements find --material "TDK N87" -f "100 kHz" -t "90 degC"
+          /tmp/clean/bin/aipe-magnetics-db measurements find --material "TDK N87" -f "100 kHz" -t "90 degC" --json | grep -q "measurement.princeton-magnet-n87-core-loss"
+          /tmp/clean/bin/aipe-magnetics-db view material "TDK N87" | grep -q '"view": "aipe.magnetics.design-view'
           /tmp/clean/bin/python -m aipe_magnetics_database.mcp.server --self-test
-          /tmp/clean/bin/python -c "import importlib.util as u; assert u.find_spec('scipy') is None and u.find_spec('aipe_magnetics_design') is None"
+          /tmp/clean/bin/python -c "import aipe_magnetics_database.api as a; n = a.summary()['canonical']['canonical_materials']; assert n > 1000, n; print(n, 'materials')"
+          /tmp/clean/bin/python -c "import importlib.util as u; assert u.find_spec('scipy') is None and u.find_spec('aipe_magnetics_design') is None and u.find_spec('rfc3987') is None"
       - uses: actions/upload-artifact@v4
         with:
           name: dist

@@ -7,11 +7,11 @@ N87 dielectric data, INRIM, Zenodo and a curated datasheet catalogue), converted
 sources. Every value keeps its source, version, licence and data class. The current release holds 1,164 materials,
 21,237 core shapes and parts, and 1,764 measurement tables: 867,331 retrievable rows, of which 621,066 are independent
 experimental measurements. The rows of 81 digitised MAS datasheet B-H loops are no longer retrievable upstream
-([limitations](docs/provenance-and-limitations.md)).
+([limitations](https://github.com/AIPE-Labs/AIPE-Magnetics-Database/blob/v0.4.1/docs/provenance-and-limitations.md)).
 
 Original files, the normalised records and large tables are published on Hugging Face as
 [**AIPE-Labs/AIPE-Magnetics-Dataset**](https://huggingface.co/datasets/AIPE-Labs/AIPE-Magnetics-Dataset); this repository
-builds, validates and publishes that dataset and reads it back at a pinned commit ([docs/huggingface.md](docs/huggingface.md)).
+builds, validates and publishes that dataset and reads it back at a pinned commit ([docs/huggingface.md](https://github.com/AIPE-Labs/AIPE-Magnetics-Database/blob/v0.4.1/docs/huggingface.md)).
 Its Parquet view loads without this package: `datasets.load_dataset("AIPE-Labs/AIPE-Magnetics-Dataset", "core_loss")`.
 
 This repository serves data only. Loss models, fitting and component design live in
@@ -24,30 +24,24 @@ This repository serves data only. Loss models, fitting and component design live
 The AIPE Magnetics Data Explorer is a read-only website for people. Search materials by name, grade, manufacturer or
 class; inspect their properties with conditions and evidence; plot core-loss, permeability and B-H tables; browse core
 shapes and manufacturer parts; and see the source, licence and data class of every value. It is rebuilt from this
-repository's data on every change to `main` ([`tools/build_site.py`](tools/build_site.py), [`site/`](site/README.md)).
+repository's data on every change to `main` ([`tools/build_site.py`](https://github.com/AIPE-Labs/AIPE-Magnetics-Database/blob/v0.4.1/tools/build_site.py), [`site/`](https://github.com/AIPE-Labs/AIPE-Magnetics-Database/blob/v0.4.1/site/README.md)).
 
 ## Use with AI Agents
 
-Claude Code and Codex use the same local, read-only MCP server. Install the package first, into the Python that
-`python` runs:
+Claude Code and Codex use the same local, read-only MCP server. Install the package from PyPI first, into the Python
+that `python` runs, then add the plugin:
 
 ```sh
-pip install "aipe-magnetics-database[mcp] @ git+https://github.com/AIPE-Labs/AIPE-Magnetics-Database.git"
-```
-
-Claude Code:
-
-```sh
+pip install "aipe-magnetics-database[mcp]"
+# Claude Code
 claude plugin marketplace add AIPE-Labs/AIPE-Magnetics-Database
 claude plugin install aipe-magnetics-database@aipe-magnetics-database
-```
-
-Codex:
-
-```sh
+# Codex
 codex plugin marketplace add AIPE-Labs/AIPE-Magnetics-Database
 codex plugin add aipe-magnetics-database@aipe-magnetics-database
 ```
+
+From source instead: `pip install "aipe-magnetics-database[mcp] @ git+https://github.com/AIPE-Labs/AIPE-Magnetics-Database.git"`.
 
 The plugins add a data-lookup skill and start `python -m aipe_magnetics_database.mcp.server`. Other MCP clients can
 run `aipe-magnetics-db-mcp` (stdio). The tools (`find_measurements`, `get_table`, `material_properties`, `provenance`
@@ -56,7 +50,7 @@ cover TDK N87 at 100 kHz and 90 °C?"*
 
 ## Python / CLI Quick Start
 
-The wheel bundles the committed data, so queries work offline after installation (command above).
+`pip install aipe-magnetics-database` installs the code and the committed data, so queries work offline.
 
 ```sh
 aipe-magnetics-db materials list --query N87          # search
@@ -96,25 +90,28 @@ tables and fitted parameters are never mixed. A shortened, schema-valid excerpt 
  "version":"c33ccfec8e00e156d632c9a52b02bc1cfdf714dc"}],"quality":{"status":"normalized","flags":["third_party_unreviewed"]}}
 ```
 
-Each source keeps its own licence (Apache-2.0, MIT, GPL-3.0-only, CC-BY-4.0); nothing is relicensed. Read the
-provenance notes before relying on any value.
+**What the package distributes.** The wheel and the sdist contain the code (MIT) and the committed data of the sources
+named above, each under its own licence: Apache-2.0, MIT, CC-BY-4.0 and, for the Paderborn LEA subtree, GPL-3.0-only.
+The package licence expression is therefore `MIT AND Apache-2.0 AND CC-BY-4.0 AND GPL-3.0-only`, and
+[LICENSING.md](https://github.com/AIPE-Labs/AIPE-Magnetics-Database/blob/v0.4.1/LICENSING.md) lists every subtree; nothing is relicensed. Values are as published by their sources,
+converted to SI and not reviewed by AIPE: read the provenance notes before relying on any value.
 
 | Topic | Document |
 | --- | --- |
-| Python API, CLI and MCP tools; design view | [docs/api.md](docs/api.md), [docs/design-view.md](docs/design-view.md) |
-| Data format and table layout | [docs/data-format.md](docs/data-format.md), [docs/data-standard-v0.2.md](docs/data-standard-v0.2.md) |
-| Sources investigated and integrated | [docs/source-catalogue.md](docs/source-catalogue.md), [docs/discovery-2026-11.md](docs/discovery-2026-11.md) |
-| Hugging Face dataset, publishing and pinned downloads | [docs/huggingface.md](docs/huggingface.md) |
-| Automated quality checks | [docs/quality-summary.md](docs/quality-summary.md) |
-| Provenance and limitations | [docs/provenance-and-limitations.md](docs/provenance-and-limitations.md) |
-| Licensing, data rights, contributing data | [LICENSING.md](LICENSING.md), [docs/contributing-data.md](docs/contributing-data.md) |
-| Re-running the importers | [docs/ingestion.md](docs/ingestion.md) |
+| Python API, CLI and MCP tools; design view | [docs/api.md](https://github.com/AIPE-Labs/AIPE-Magnetics-Database/blob/v0.4.1/docs/api.md), [docs/design-view.md](https://github.com/AIPE-Labs/AIPE-Magnetics-Database/blob/v0.4.1/docs/design-view.md) |
+| Data format and table layout | [docs/data-format.md](https://github.com/AIPE-Labs/AIPE-Magnetics-Database/blob/v0.4.1/docs/data-format.md), [docs/data-standard-v0.2.md](https://github.com/AIPE-Labs/AIPE-Magnetics-Database/blob/v0.4.1/docs/data-standard-v0.2.md) |
+| Sources investigated and integrated | [docs/source-catalogue.md](https://github.com/AIPE-Labs/AIPE-Magnetics-Database/blob/v0.4.1/docs/source-catalogue.md), [docs/discovery-2026-11.md](https://github.com/AIPE-Labs/AIPE-Magnetics-Database/blob/v0.4.1/docs/discovery-2026-11.md) |
+| Hugging Face dataset, publishing and pinned downloads | [docs/huggingface.md](https://github.com/AIPE-Labs/AIPE-Magnetics-Database/blob/v0.4.1/docs/huggingface.md) |
+| Automated quality checks | [docs/quality-summary.md](https://github.com/AIPE-Labs/AIPE-Magnetics-Database/blob/v0.4.1/docs/quality-summary.md) |
+| Provenance and limitations | [docs/provenance-and-limitations.md](https://github.com/AIPE-Labs/AIPE-Magnetics-Database/blob/v0.4.1/docs/provenance-and-limitations.md) |
+| Licensing, data rights, contributing data | [LICENSING.md](https://github.com/AIPE-Labs/AIPE-Magnetics-Database/blob/v0.4.1/LICENSING.md), [docs/contributing-data.md](https://github.com/AIPE-Labs/AIPE-Magnetics-Database/blob/v0.4.1/docs/contributing-data.md) |
+| Re-running the importers | [docs/ingestion.md](https://github.com/AIPE-Labs/AIPE-Magnetics-Database/blob/v0.4.1/docs/ingestion.md) |
 
 ## Project Information
 
-- Version 0.4.0 (`aipe-magnetics-database`), schema 0.2.0. Status: prototype; third-party values are unreviewed, and
+- Version 0.4.1 (`aipe-magnetics-database`), schema 0.2.0. Status: prototype; third-party values are unreviewed, and
   schema validation is not an experimental verification.
 - Developer: Fulong Li, Spirit Connect / AIPE Labs.
-- Licence: code under the [MIT licence](LICENSE). Data keep the licence of their source, and AIPE's own data layer is
-  CC BY 4.0 ([LICENSING.md](LICENSING.md)).
-- Changes: [CHANGELOG.md](CHANGELOG.md). Migrating from 0.2: [docs/migration-v0.3.md](docs/migration-v0.3.md).
+- Licence: code under the [MIT licence](https://github.com/AIPE-Labs/AIPE-Magnetics-Database/blob/v0.4.1/LICENSE). Data keep the licence of their source, and AIPE's own data layer is
+  CC BY 4.0 ([LICENSING.md](https://github.com/AIPE-Labs/AIPE-Magnetics-Database/blob/v0.4.1/LICENSING.md)).
+- Changes: [CHANGELOG.md](https://github.com/AIPE-Labs/AIPE-Magnetics-Database/blob/v0.4.1/CHANGELOG.md). Migrating from 0.2: [docs/migration-v0.3.md](https://github.com/AIPE-Labs/AIPE-Magnetics-Database/blob/v0.4.1/docs/migration-v0.3.md).

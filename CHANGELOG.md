@@ -1,8 +1,27 @@
 # Changelog
 
 
-## Unreleased
+## 0.4.1
 
+Tag `v0.4.1`, created by the release workflow; the first version published on PyPI
+(`pip install aipe-magnetics-database`). No committed data record and no file of the Hugging Face release `2cca63a2`
+changed; the importer version in the records stays `0.3.0`.
+
+- **PyPI.** The release workflow now also builds the sdist and the wheel from the tag it created, checks them
+  (`twine check`) and uploads them to PyPI by Trusted Publishing (GitHub OIDC, environment `pypi`; no token is stored).
+  The upload runs only when that run created the tag and the GitHub Release, or when the workflow is started by hand
+  for an existing tag; a tag that does not match the package version, or a version already on PyPI, is refused with a
+  message. A failed upload can be re-run without creating the tag or the Release twice. The Hugging Face publication is
+  not part of it and stays manual.
+- **Dependency**: `jsonschema[format-nongpl]` replaces `jsonschema[format]`, which pulled in the GPL-licensed
+  `rfc3987`. The two format checks the schemas use (`date-time`, `uri-reference`) are unchanged.
+- **MCP self-test** (`aipe-magnetics-db-mcp --self-test`) now also reads the data store: it counts materials,
+  measurement records and cores, reads one material back, reports them, and fails when the data are absent.
+- CI builds the sdist and the wheel, runs `twine check`, installs the wheel alone into a clean environment and queries it.
+- The Hugging Face dataset card names the PyPI installation first (it takes effect at the next Hugging Face
+  publication; nothing was published).
+- README: installation from PyPI first; a statement of what the package distributes and under which licences; links
+  are absolute and pinned to the release tag so that they work on PyPI.
 - CI: the macOS tests moved from `ci.yml` into a workflow of their own (`ci-macos.yml`, Python 3.12), approved by the
   owner. On 2026-12-01 queued macOS jobs were repeatedly cancelled by GitHub without getting a runner; each time the CI
   run turned red and the release workflow was skipped until the job was re-run. The macOS result stays visible on every
