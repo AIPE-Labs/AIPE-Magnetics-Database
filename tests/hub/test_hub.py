@@ -453,7 +453,7 @@ def test_stage_tabular_view_holds_the_normalised_values(stage_dir: Path):
     assert "viewer: false" not in front and "configs:" in front
     for name in tabular["configs"]:
         assert f"- config_name: {name}\n  data_files:\n  - split: train\n    path: tabular/v0.2/{name}/*.parquet" in front
-    assert "load_dataset(" in card and "pip install aipe-magnetics-database\n" not in card
+    assert "load_dataset(" in card and "# pip install aipe-magnetics-database   (from source: pip install " in card  # PyPI first, git as the alternative
     assert "tabular/v0.2/<config>/<source-id>.parquet" in (stage_dir / "LICENSE.md").read_text(encoding="utf-8")
 
 

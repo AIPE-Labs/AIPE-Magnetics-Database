@@ -16,7 +16,8 @@ def _fmt_bytes(n: int) -> str:
     return str(n)
 
 
-INSTALL = 'pip install "aipe-magnetics-database @ git+https://github.com/AIPE-Labs/AIPE-Magnetics-Database.git"'
+INSTALL = ('pip install aipe-magnetics-database   '
+           '(from source: pip install "aipe-magnetics-database @ git+https://github.com/AIPE-Labs/AIPE-Magnetics-Database.git")')
 
 
 def _table_rows(counts: dict[str, int]) -> int:

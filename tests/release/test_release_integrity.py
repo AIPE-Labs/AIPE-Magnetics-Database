@@ -148,8 +148,8 @@ def test_pypi_upload_uses_trusted_publishing_and_only_follows_a_release_made_by_
     # the OIDC permission sits on the upload job only, and that job runs no code of this repository
     assert publish["permissions"] == {"id-token": "write"} and build["permissions"] == {"contents": "read"}
     assert all("run" not in step for step in publish["steps"])
-    uses = [step["uses"] for job in (build, publish) for step in job["steps"] if "uses" in step]
-    assert len(uses) == 3 and all(re.fullmatch(r"[\w.-]+/[\w.-]+@[0-9a-f]{40}", u) for u in uses), "actions are pinned by commit"
+    uses = [step["uses"] for job in jobs.values() for step in job["steps"] if "uses" in step]
+    assert len(uses) == 4 and uses[0].startswith("actions/checkout@") and all(re.fullmatch(r"[\w.-]+/[\w.-]+@[0-9a-f]{40}", u) for u in uses), "actions are pinned by commit"
     assert uses[-1].startswith("pypa/gh-action-pypi-publish@") and "with" in publish["steps"][-1]
     assert "password" not in publish["steps"][-1]["with"]
     # build only after this run created the tag and the Release, or by hand for an existing tag

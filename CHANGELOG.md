@@ -18,6 +18,8 @@ changed; the importer version in the records stays `0.3.0`.
 - **MCP self-test** (`aipe-magnetics-db-mcp --self-test`) now also reads the data store: it counts materials,
   measurement records and cores, reads one material back, reports them, and fails when the data are absent.
 - CI builds the sdist and the wheel, runs `twine check`, installs the wheel alone into a clean environment and queries it.
+- The Hugging Face dataset card names the PyPI installation first (it takes effect at the next Hugging Face
+  publication; nothing was published).
 - README: installation from PyPI first; a statement of what the package distributes and under which licences; links
   are absolute and pinned to the release tag so that they work on PyPI.
 - CI: the macOS tests moved from `ci.yml` into a workflow of their own (`ci-macos.yml`, Python 3.12), approved by the
