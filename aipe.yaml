@@ -93,7 +93,6 @@ quickstart:
   mcp: {command: aipe-magnetics-db-mcp, transport: stdio}
   plugins:
     - {host: claude-code, commands: ['claude plugin marketplace add AIPE-Labs/AIPE-Magnetics-Database', 'claude plugin install aipe-magnetics-database@aipe-magnetics-database']}
-    - {host: codex, commands: ['codex plugin marketplace add AIPE-Labs/AIPE-Magnetics-Database', 'codex plugin add aipe-magnetics-database@aipe-magnetics-database']}
   entry_points:
     - {kind: explorer, url: 'https://aipe-labs.github.io/AIPE-Magnetics-Database/'}
     - {kind: dataset, url: 'https://huggingface.co/datasets/AIPE-Labs/AIPE-Magnetics-Dataset'}

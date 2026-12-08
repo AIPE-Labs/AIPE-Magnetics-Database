@@ -229,7 +229,8 @@ def test_manifest_quickstart_and_tasks_name_this_release_and_this_manifest():
     assert quick["self_test"].split()[0] in scripts and quick["first_command"].split()[0] in scripts
     commands = [quick["install"], quick["self_test"], quick["first_command"], *[c for p in quick["plugins"] for c in p["commands"]]]
     assert all("\n" not in c and len(c) <= 600 for c in commands)
-    assert {p["host"] for p in quick["plugins"]} == {"claude-code", "codex"}
+    # only hosts whose commands were run are declared; the Codex commands (README, docs/api.md) were not, so they are left out
+    assert {p["host"] for p in quick["plugins"]} == {"claude-code"}
     kinds = {e["kind"]: e["url"] for e in quick["entry_points"]}
     assert set(kinds) == {"explorer", "dataset", "documentation"} and all(u.startswith("https://") for u in kinds.values())
     assert f"/blob/v{__version__}/" in kinds["documentation"]
