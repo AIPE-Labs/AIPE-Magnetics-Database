@@ -7,11 +7,11 @@ N87 dielectric data, INRIM, Zenodo and a curated datasheet catalogue), converted
 sources. Every value keeps its source, version, licence and data class. The current release holds 1,164 materials,
 21,237 core shapes and parts, and 1,764 measurement tables: 867,331 retrievable rows, of which 621,066 are independent
 experimental measurements. The rows of 81 digitised MAS datasheet B-H loops are no longer retrievable upstream
-([limitations](https://github.com/AIPE-Labs/AIPE-Magnetics-Database/blob/v0.4.1/docs/provenance-and-limitations.md)).
+([limitations](https://github.com/AIPE-Labs/AIPE-Magnetics-Database/blob/v0.4.2/docs/provenance-and-limitations.md)).
 
 Original files, the normalised records and large tables are published on Hugging Face as
 [**AIPE-Labs/AIPE-Magnetics-Dataset**](https://huggingface.co/datasets/AIPE-Labs/AIPE-Magnetics-Dataset); this repository
-builds, validates and publishes that dataset and reads it back at a pinned commit ([docs/huggingface.md](https://github.com/AIPE-Labs/AIPE-Magnetics-Database/blob/v0.4.1/docs/huggingface.md)).
+builds, validates and publishes that dataset and reads it back at a pinned commit ([docs/huggingface.md](https://github.com/AIPE-Labs/AIPE-Magnetics-Database/blob/v0.4.2/docs/huggingface.md)).
 Its Parquet view loads without this package: `datasets.load_dataset("AIPE-Labs/AIPE-Magnetics-Dataset", "core_loss")`.
 
 This repository serves data only. Loss models, fitting and component design live in
@@ -24,7 +24,7 @@ This repository serves data only. Loss models, fitting and component design live
 The AIPE Magnetics Data Explorer is a read-only website for people. Search materials by name, grade, manufacturer or
 class; inspect their properties with conditions and evidence; plot core-loss, permeability and B-H tables; browse core
 shapes and manufacturer parts; and see the source, licence and data class of every value. It is rebuilt from this
-repository's data on every change to `main` ([`tools/build_site.py`](https://github.com/AIPE-Labs/AIPE-Magnetics-Database/blob/v0.4.1/tools/build_site.py), [`site/`](https://github.com/AIPE-Labs/AIPE-Magnetics-Database/blob/v0.4.1/site/README.md)).
+repository's data on every change to `main` ([`tools/build_site.py`](https://github.com/AIPE-Labs/AIPE-Magnetics-Database/blob/v0.4.2/tools/build_site.py), [`site/`](https://github.com/AIPE-Labs/AIPE-Magnetics-Database/blob/v0.4.2/site/README.md)).
 
 ## Use with AI Agents
 
@@ -93,25 +93,25 @@ tables and fitted parameters are never mixed. A shortened, schema-valid excerpt 
 **What the package distributes.** The wheel and the sdist contain the code (MIT) and the committed data of the sources
 named above, each under its own licence: Apache-2.0, MIT, CC-BY-4.0 and, for the Paderborn LEA subtree, GPL-3.0-only.
 The package licence expression is therefore `MIT AND Apache-2.0 AND CC-BY-4.0 AND GPL-3.0-only`, and
-[LICENSING.md](https://github.com/AIPE-Labs/AIPE-Magnetics-Database/blob/v0.4.1/LICENSING.md) lists every subtree; nothing is relicensed. Values are as published by their sources,
+[LICENSING.md](https://github.com/AIPE-Labs/AIPE-Magnetics-Database/blob/v0.4.2/LICENSING.md) lists every subtree; nothing is relicensed. Values are as published by their sources,
 converted to SI and not reviewed by AIPE: read the provenance notes before relying on any value.
 
 | Topic | Document |
 | --- | --- |
-| Python API, CLI and MCP tools; design view | [docs/api.md](https://github.com/AIPE-Labs/AIPE-Magnetics-Database/blob/v0.4.1/docs/api.md), [docs/design-view.md](https://github.com/AIPE-Labs/AIPE-Magnetics-Database/blob/v0.4.1/docs/design-view.md) |
-| Data format and table layout | [docs/data-format.md](https://github.com/AIPE-Labs/AIPE-Magnetics-Database/blob/v0.4.1/docs/data-format.md), [docs/data-standard-v0.2.md](https://github.com/AIPE-Labs/AIPE-Magnetics-Database/blob/v0.4.1/docs/data-standard-v0.2.md) |
-| Sources investigated and integrated | [docs/source-catalogue.md](https://github.com/AIPE-Labs/AIPE-Magnetics-Database/blob/v0.4.1/docs/source-catalogue.md), [docs/discovery-2026-11.md](https://github.com/AIPE-Labs/AIPE-Magnetics-Database/blob/v0.4.1/docs/discovery-2026-11.md) |
-| Hugging Face dataset, publishing and pinned downloads | [docs/huggingface.md](https://github.com/AIPE-Labs/AIPE-Magnetics-Database/blob/v0.4.1/docs/huggingface.md) |
-| Automated quality checks | [docs/quality-summary.md](https://github.com/AIPE-Labs/AIPE-Magnetics-Database/blob/v0.4.1/docs/quality-summary.md) |
-| Provenance and limitations | [docs/provenance-and-limitations.md](https://github.com/AIPE-Labs/AIPE-Magnetics-Database/blob/v0.4.1/docs/provenance-and-limitations.md) |
-| Licensing, data rights, contributing data | [LICENSING.md](https://github.com/AIPE-Labs/AIPE-Magnetics-Database/blob/v0.4.1/LICENSING.md), [docs/contributing-data.md](https://github.com/AIPE-Labs/AIPE-Magnetics-Database/blob/v0.4.1/docs/contributing-data.md) |
-| Re-running the importers | [docs/ingestion.md](https://github.com/AIPE-Labs/AIPE-Magnetics-Database/blob/v0.4.1/docs/ingestion.md) |
+| Python API, CLI and MCP tools; design view | [docs/api.md](https://github.com/AIPE-Labs/AIPE-Magnetics-Database/blob/v0.4.2/docs/api.md), [docs/design-view.md](https://github.com/AIPE-Labs/AIPE-Magnetics-Database/blob/v0.4.2/docs/design-view.md) |
+| Data format and table layout | [docs/data-format.md](https://github.com/AIPE-Labs/AIPE-Magnetics-Database/blob/v0.4.2/docs/data-format.md), [docs/data-standard-v0.2.md](https://github.com/AIPE-Labs/AIPE-Magnetics-Database/blob/v0.4.2/docs/data-standard-v0.2.md) |
+| Sources investigated and integrated | [docs/source-catalogue.md](https://github.com/AIPE-Labs/AIPE-Magnetics-Database/blob/v0.4.2/docs/source-catalogue.md), [docs/discovery-2026-11.md](https://github.com/AIPE-Labs/AIPE-Magnetics-Database/blob/v0.4.2/docs/discovery-2026-11.md) |
+| Hugging Face dataset, publishing and pinned downloads | [docs/huggingface.md](https://github.com/AIPE-Labs/AIPE-Magnetics-Database/blob/v0.4.2/docs/huggingface.md) |
+| Automated quality checks | [docs/quality-summary.md](https://github.com/AIPE-Labs/AIPE-Magnetics-Database/blob/v0.4.2/docs/quality-summary.md) |
+| Provenance and limitations | [docs/provenance-and-limitations.md](https://github.com/AIPE-Labs/AIPE-Magnetics-Database/blob/v0.4.2/docs/provenance-and-limitations.md) |
+| Licensing, data rights, contributing data | [LICENSING.md](https://github.com/AIPE-Labs/AIPE-Magnetics-Database/blob/v0.4.2/LICENSING.md), [docs/contributing-data.md](https://github.com/AIPE-Labs/AIPE-Magnetics-Database/blob/v0.4.2/docs/contributing-data.md) |
+| Re-running the importers | [docs/ingestion.md](https://github.com/AIPE-Labs/AIPE-Magnetics-Database/blob/v0.4.2/docs/ingestion.md) |
 
 ## Project Information
 
-- Version 0.4.1 (`aipe-magnetics-database`), schema 0.2.0. Status: prototype; third-party values are unreviewed, and
+- Version 0.4.2 (`aipe-magnetics-database`), schema 0.2.0. Status: prototype; third-party values are unreviewed, and
   schema validation is not an experimental verification.
 - Developer: Fulong Li, Spirit Connect / AIPE Labs.
-- Licence: code under the [MIT licence](https://github.com/AIPE-Labs/AIPE-Magnetics-Database/blob/v0.4.1/LICENSE). Data keep the licence of their source, and AIPE's own data layer is
-  CC BY 4.0 ([LICENSING.md](https://github.com/AIPE-Labs/AIPE-Magnetics-Database/blob/v0.4.1/LICENSING.md)).
-- Changes: [CHANGELOG.md](https://github.com/AIPE-Labs/AIPE-Magnetics-Database/blob/v0.4.1/CHANGELOG.md). Migrating from 0.2: [docs/migration-v0.3.md](https://github.com/AIPE-Labs/AIPE-Magnetics-Database/blob/v0.4.1/docs/migration-v0.3.md).
+- Licence: code under the [MIT licence](https://github.com/AIPE-Labs/AIPE-Magnetics-Database/blob/v0.4.2/LICENSE). Data keep the licence of their source, and AIPE's own data layer is
+  CC BY 4.0 ([LICENSING.md](https://github.com/AIPE-Labs/AIPE-Magnetics-Database/blob/v0.4.2/LICENSING.md)).
+- Changes: [CHANGELOG.md](https://github.com/AIPE-Labs/AIPE-Magnetics-Database/blob/v0.4.2/CHANGELOG.md). Migrating from 0.2: [docs/migration-v0.3.md](https://github.com/AIPE-Labs/AIPE-Magnetics-Database/blob/v0.4.2/docs/migration-v0.3.md).

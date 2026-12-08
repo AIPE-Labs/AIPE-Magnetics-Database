@@ -158,7 +158,8 @@ def test_pypi_upload_uses_trusted_publishing_and_only_follows_a_release_made_by_
     assert jobs["release"]["outputs"]["created"] == "${{ steps.create.outputs.created }}"
     assert "needs.build.result == 'success'" in publish["if"]
     script = "\n".join(step.get("run", "") for step in build["steps"])
-    for needed in ("does not match the package version", "is already on PyPI", "python\" -m build", "twine check --strict", "--self-test"):
+    for needed in ("does not match the package version", "is already on PyPI", "release_notes.py on-pypi", "python\" -m build", "twine check --strict",
+                   "--self-test"):
         assert needed in script, needed
 
 
@@ -198,3 +199,44 @@ def test_no_gpl_format_plugin_is_required():
     assert len(deps) >= 4
     assert any(d.startswith("jsonschema[format-nongpl]") for d in deps) and not any(d.startswith("jsonschema[format]") for d in deps)
     assert not any("@" in d or "git+" in d for d in deps), "PyPI refuses direct-URL dependencies"
+
+
+def test_pypi_version_check_reads_the_project_release_list():
+    import urllib.error
+    notes = _release_notes_module()
+    listed = json.dumps({"releases": {"1.0.0": [{"filename": "x.whl"}], "1.0.1": []}}).encode()
+    assert notes.on_pypi("x", "1.0.0", fetch=lambda url: listed) == "yes"
+    assert notes.on_pypi("x", "1.0.1", fetch=lambda url: listed) == "no"  # a version without files can still be uploaded
+    assert notes.on_pypi("x", "2.0.0", fetch=lambda url: listed) == "no"
+
+    def missing(url):
+        raise urllib.error.HTTPError(url, 404, "Not Found", None, None)
+
+    def down(url):
+        raise OSError("no network")
+
+    assert notes.on_pypi("x", "1.0.0", fetch=missing) == "no" and notes.on_pypi("x", "1.0.0", fetch=down) == "unknown"
+    assert notes.on_pypi("x", "1.0.0", fetch=lambda url: b"not json") == "unknown"
+
+
+def test_manifest_quickstart_and_tasks_name_this_release_and_this_manifest():
+    manifest = yaml.safe_load((ROOT / "aipe.yaml").read_text(encoding="utf-8"))
+    quick = manifest["quickstart"]
+    assert quick["install"] == f'python -m pip install "aipe-magnetics-database[mcp]=={__version__}"'
+    assert quick["self_test"] == "aipe-magnetics-db-mcp --self-test" and quick["first_command"].startswith("aipe-magnetics-db ")
+    assert quick["mcp"] == {"command": "aipe-magnetics-db-mcp", "transport": "stdio"}
+    scripts = _toml(ROOT / "pyproject.toml")["project"]["scripts"]
+    assert quick["self_test"].split()[0] in scripts and quick["first_command"].split()[0] in scripts
+    commands = [quick["install"], quick["self_test"], quick["first_command"], *[c for p in quick["plugins"] for c in p["commands"]]]
+    assert all("\n" not in c and len(c) <= 600 for c in commands)
+    assert {p["host"] for p in quick["plugins"]} == {"claude-code", "codex"}
+    kinds = {e["kind"]: e["url"] for e in quick["entry_points"]}
+    assert set(kinds) == {"explorer", "dataset", "documentation"} and all(u.startswith("https://") for u in kinds.values())
+    assert f"/blob/v{__version__}/" in kinds["documentation"]
+    assert (ROOT / kinds["documentation"].split(f"/blob/v{__version__}/")[1]).is_file()
+    tasks = manifest["tasks"]
+    assert 2 <= len(tasks) <= 5 and len({t["task"] for t in tasks}) == len(tasks)
+    for item in tasks:
+        assert set(item) <= {"task", "capability", "next"} and item["capability"] in manifest["capabilities"]
+        assert 8 <= len(item["task"]) <= 160 and "|" not in item["task"] and "\n" not in item["task"]
+        assert manifest["id"] not in item.get("next", [])

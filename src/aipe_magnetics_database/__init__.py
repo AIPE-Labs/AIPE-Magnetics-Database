@@ -13,7 +13,7 @@ The package contains no loss prediction, design or optimisation code; that is AI
 
 from __future__ import annotations
 
-__version__ = "0.4.1"
+__version__ = "0.4.2"
 TOOL_ID = "aipe.magnetics.database"
 TOOL_NAME = "AIPE Magnetics Database"
 SCHEMA_VERSION = "0.2.0"
