@@ -118,11 +118,12 @@ jobs:
           if [ "v${version}" != "${TAG}" ]; then
             echo "::error::tag ${TAG} does not match the package version ${version} in pyproject.toml at that commit"; exit 1
           fi
-          code="$(curl --silent --output /dev/null --write-out '%{http_code}' "https://pypi.org/pypi/aipe-magnetics-database/${version}/json" || true)"
-          if [ "${code}" = "200" ]; then
+          # the project-level list is read, not the per-version address, which can lag behind an upload by minutes
+          state="$(python3 tools/release_notes.py on-pypi aipe-magnetics-database "${version}" || true)"
+          if [ "${state}" = "yes" ]; then
             echo "::error::aipe-magnetics-database ${version} is already on PyPI; a version cannot be uploaded twice. Release a new version instead."; exit 1
-          elif [ "${code}" != "404" ]; then
-            echo "::warning::could not ask PyPI whether ${version} exists (HTTP ${code}); the upload itself will refuse a duplicate"
+          elif [ "${state}" != "no" ]; then
+            echo "::warning::could not ask PyPI whether ${version} exists; the upload itself will refuse a duplicate"
           fi
           echo "Building aipe-magnetics-database ${version} from ${TAG}." >> "$GITHUB_STEP_SUMMARY"
       - name: Build, check and try the distributions

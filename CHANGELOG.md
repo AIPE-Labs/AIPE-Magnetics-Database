@@ -1,6 +1,19 @@
 # Changelog
 
 
+## 0.4.2
+
+Tag `v0.4.2`, created by the release workflow and published on PyPI. Manifest and documentation only: no data record,
+no importer and no interface changed; the importer version in the records stays `0.3.0`.
+
+- **`aipe.yaml`: `quickstart` and `tasks`** for the task-first index of AIPE-Registry v0.3.0: the one-line installation
+  from PyPI, the self-test (which fails when the data are absent), a first command, the MCP server, the Claude Code
+  plugin commands, the explorer, dataset and documentation addresses, and five tasks with the usual next step.
+  Every command was run in a fresh environment from an empty directory before it was declared; the Codex plugin commands
+  were not run (no Codex CLI at hand) and are therefore not declared yet.
+- Release workflow: the check for a version that is already on PyPI reads the project's release list instead of the
+  per-version address, which can lag behind an upload by some minutes.
+
 ## 0.4.1
 
 Tag `v0.4.1`, created by the release workflow; the first version published on PyPI

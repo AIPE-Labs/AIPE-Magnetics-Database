@@ -85,6 +85,33 @@ connectors:
     security_notes:
       - "Local stdio transport; no network listener, no API keys, no cloud services."
       - "Read-only tools; the server never writes files or executes repository content."
+quickstart:
+  install: 'python -m pip install "aipe-magnetics-database[mcp]==0.4.2"'
+  requires: ['python>=3.10']
+  self_test: aipe-magnetics-db-mcp --self-test
+  first_command: 'aipe-magnetics-db measurements find --material "TDK N87" --quantity core_loss -f "100 kHz" -t "90 degC"'
+  mcp: {command: aipe-magnetics-db-mcp, transport: stdio}
+  plugins:
+    - {host: claude-code, commands: ['claude plugin marketplace add AIPE-Labs/AIPE-Magnetics-Database', 'claude plugin install aipe-magnetics-database@aipe-magnetics-database']}
+  entry_points:
+    - {kind: explorer, url: 'https://aipe-labs.github.io/AIPE-Magnetics-Database/'}
+    - {kind: dataset, url: 'https://huggingface.co/datasets/AIPE-Labs/AIPE-Magnetics-Dataset'}
+    - {kind: documentation, url: 'https://github.com/AIPE-Labs/AIPE-Magnetics-Database/blob/v0.4.2/docs/api.md'}
+tasks:
+  - task: Look up a magnetic material or core and read its stored properties with units, source and licence
+    capability: magnetics-material-lookup
+    next: [aipe.magnetics-design]
+  - task: Choose materials and cores for a design by which design quantities are stored, with ranges and provenance
+    capability: magnetics-material-lookup
+    next: [aipe.magnetics-design]
+  - task: Find measured or datasheet loss, permeability and B-H tables that cover a frequency, flux density and temperature
+    capability: magnetics-measurement-query
+    next: [aipe.magnetics-design]
+  - task: Check where a value comes from and compare what several sources state for one material
+    capability: magnetics-data-provenance
+  - task: Give an AI agent read-only access to magnetic data through a local MCP server
+    capability: magnetics-data-mcp-server
+    next: [aipe.magnetics-design]
 validation:
   status: tested
   evidence:
@@ -115,7 +142,7 @@ documentation:
   - LICENSING.md
 extensions:
   aipe.magnetics:
-    package: aipe-magnetics-database 0.4.1
+    package: aipe-magnetics-database 0.4.2
     python: ">=3.10"
     runtime_requirements:
       required: [numpy, pydantic, jsonschema, referencing]

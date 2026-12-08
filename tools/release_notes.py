@@ -3,6 +3,7 @@
 
     python tools/release_notes.py version          # the version in pyproject.toml
     python tools/release_notes.py notes [VERSION]  # the CHANGELOG.md section "## VERSION" (exit 3 when there is none)
+    python tools/release_notes.py on-pypi NAME VERSION  # prints yes, no or unknown (project release list of PyPI)
 
 The notes are the text between the heading ``## <version>`` (optionally followed by more words) and the next ``## ``
 heading. Standard library only, so the workflow needs no installation step.
@@ -38,6 +39,29 @@ def changelog_section(changelog: str, version: str) -> str | None:
     return None
 
 
+def on_pypi(name: str, version: str, fetch=None) -> str:
+    """``yes`` / ``no`` from the project's release list on PyPI (a project that does not exist yet is ``no``); ``unknown``
+    when PyPI cannot be asked. The project-level document is used because a per-version address can lag behind an upload."""
+    import json
+    import urllib.error
+    import urllib.request
+
+    def default_fetch(url: str) -> bytes:
+        with urllib.request.urlopen(url, timeout=20) as response:  # noqa: S310 - fixed https address
+            return response.read()
+
+    try:
+        document = json.loads((fetch or default_fetch)(f"https://pypi.org/pypi/{name}/json"))
+    except urllib.error.HTTPError as error:
+        return "no" if error.code == 404 else "unknown"
+    except (OSError, ValueError):
+        return "unknown"
+    releases = document.get("releases")
+    if not isinstance(releases, dict):
+        return "unknown"
+    return "yes" if releases.get(version) else "no"
+
+
 def main(argv: list[str] | None = None) -> int:
     args = sys.argv[1:] if argv is None else argv
     version = project_version((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
@@ -51,6 +75,9 @@ def main(argv: list[str] | None = None) -> int:
             print(f"CHANGELOG.md has no section '## {wanted}'", file=sys.stderr)
             return 3
         print(notes)
+        return 0
+    if len(args) == 3 and args[0] == "on-pypi":
+        print(on_pypi(args[1], args[2]))
         return 0
     print(__doc__, file=sys.stderr)
     return 2
