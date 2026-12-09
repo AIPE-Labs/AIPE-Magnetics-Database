@@ -158,12 +158,17 @@ def view_coverage(*, root: str | Path | None = None) -> dict[str, Any]:
 
 
 def hub_release(*, root: str | Path | None = None) -> dict[str, Any]:
-    """The published Hugging Face release this data store points to (repository, exact commit, file count, URL)."""
+    """The published Hugging Face release this data store points to (repository, exact commit, file count, URL), and
+    which published files the data store holds with other content (it can be ahead of the publication)."""
     hub = _db(root).hub
     if hub is None:
         return {"published": False, "repo_id": "AIPE-Labs/AIPE-Magnetics-Dataset",
                 "note": "no release recorded in data/huggingface.json yet; all bundled data are available offline"}
-    return {"published": True} | hub.status()
+    differing = hub.differences(_db(root).root)
+    return {"published": True} | hub.status() | {
+        "identical_to_data_store": not differing, "files_differing_from_data_store": differing,
+        "note": ("the data store holds newer content for these published files; a new Hugging Face publication brings the two back in line"
+                 if differing else "every published normalized file that the data store holds has the published content")}
 
 
 __all__ = ["core_view", "export", "find_measurements", "get_core", "get_material", "get_record", "get_table", "hub_release", "list_core_views",

@@ -43,3 +43,18 @@ def test_missing_input_without_download_permission_raises(tmp_path: Path):
     from aipe_magnetics_database.data.sources.cache import LocalCache
     with pytest.raises(Exception, match="download"):
         zenodo.run_triangular(tmp_path / "out", local_dir=tmp_path / "empty", cache=LocalCache(tmp_path / "cache"))
+
+
+def test_mas_shape_shard_regenerates_byte_identically_from_the_pinned_file(tmp_path: Path):
+    """Needs the pinned upstream ``data/core_shapes.ndjson`` (not committed): point AIPE_MAS_RAW at a directory that holds
+    it, or set AIPE_ALLOW_DOWNLOAD=1 to fetch it (SHA-256 verified either way)."""
+    import os
+
+    from aipe_magnetics_database.ingest.sources import mas
+    local, download = os.environ.get("AIPE_MAS_RAW"), os.environ.get("AIPE_ALLOW_DOWNLOAD") == "1"
+    if not local and not download:
+        pytest.skip("set AIPE_MAS_RAW (directory with data/core_shapes.ndjson) or AIPE_ALLOW_DOWNLOAD=1")
+    names = mas.run_shapes(tmp_path, local_dir=local, allow_download=download)
+    assert len(names) == 5
+    for name in names:
+        assert (tmp_path / "mas" / name).read_bytes() == (ROOT / "data" / "normalized" / "mas" / name).read_bytes(), name

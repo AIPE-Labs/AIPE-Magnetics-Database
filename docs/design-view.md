@@ -95,7 +95,7 @@ status), `loss_model_architectures`, `uses` (use -> bool).
 
 ```text
 { "view": ..., "id": "core.mas-part-00001", "name": "E 100/60/28 - 3C90 - Ungapped", "part_number": "E100/60/28-3C90",
-  "kind": "part" | "shape" | "curated_core", "family": "e", "manufacturer": "Ferroxcube",
+  "kind": "part" | "shape" | "curated_core", "family": "e", "family_subtype": null, "manufacturer": "Ferroxcube",
   "shape": {"id": "core.mas-shape-00142", "name": "E 100/60/28"},      # parts only
   "answered_by": {"record": <id>, "source_id": ..., "kind": ..., "also_matches": [<id>]},   # which record answered
   "quantities": { ... every name of CORE_QUANTITIES ... }, "uses": { ... },
@@ -111,8 +111,16 @@ status), `loss_model_architectures`, `uses` (use -> bool).
 | `material` | `materials`: `{record, canonical, name}` per material reference |
 | `gapping` | MAS parts: `gaps` (as published: `type`, `length` in m; an empty list is an ungapped set), `number_stacks`. Curated: `air_gap_options` |
 
-The five MAS PM shapes carry an angle `alpha` (90 degrees) among their nominal dimensions; the records keep it in the
-map named `dimensions_nominal_m`. The view reports it apart, as `angles_deg`, and not among the lengths. MAS publishes
+`family_subtype` (top level, next to `family`; also a column of `list_core_views`) is the MAS field `familySubtype` of
+the shape, as a string exactly as MAS states it, or `null` where MAS gives none. It is not interpreted here: its
+meaning is defined per family by the upstream (OpenMagnetics) model, which uses it to choose the geometry of a family's
+variants when it computes effective parameters. MAS gives one for 111 shapes: `rm` 45 (values 1 to 4), `p` 40 (1 to 4),
+`ur` 15 (1 to 4), `efd` 6 (1, 2) and `pm` 5 (1, 2). A part has the subtype of its shape. Its provenance is that of the
+shape record (same upstream file and line as the dimensions). It is not repeated inside `quantities.dimensions`.
+
+The five MAS PM shapes carry an angle `alpha` (120 degrees for three, 90 for two) in their upstream dimensions. Since
+0.5.0 the records keep it in `angles_deg`, not in the map named `dimensions_nominal_m`; the view reports it as
+`dimensions.angles_deg`, as before. MAS publishes
 radii only for some shapes (`R1`, `R2` for 5 U shapes, `r1` for 24 P shapes, `R` for 34 RM shapes); the importer copies
 every dimension the source gives, so E, ETD and the other families have none upstream.
 

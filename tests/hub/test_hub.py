@@ -526,3 +526,15 @@ def test_waveform_samples_are_not_counted_as_table_rows():
     card = dataset_card(card_index, [])
     assert "0 table rows, 200 sampled waveform sequences (2,000,000 samples, HDF5)" in card
     assert "| 200 waveform sequences |" in card and "- n<1K" in card
+
+
+def test_hub_status_says_where_the_data_store_is_ahead_of_the_published_release():
+    """The MAS shape shard was regenerated after release 2cca63a2 (0.5.0): the status must not read as 'identical'."""
+    import aipe_magnetics_database.api as api
+    status = api.hub_release()
+    if status["commit"] == "2cca63a2cea8a4f6eecb44a09b079a24a38db85b":
+        assert status["identical_to_data_store"] is False
+        assert status["files_differing_from_data_store"] == [f"normalized/v0.2/openmagnetics_mas/shapes/shapes-00{i}.jsonl" for i in range(1, 6)]
+        assert "new Hugging Face publication" in status["note"]
+    else:  # a later publication: the answer is computed, whatever it is
+        assert status["identical_to_data_store"] is (not status["files_differing_from_data_store"])

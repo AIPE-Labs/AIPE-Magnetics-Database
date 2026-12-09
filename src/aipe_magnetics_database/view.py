@@ -236,7 +236,8 @@ class DesignView:
         props, mas = rec["properties"], rec.get("extensions", {}).get("aipe.mas")
         q: dict[str, Any] = {}
         if mas is None:  # curated datasheet transcription: typed values
-            header = {"kind": "curated_core", "family": self._curated_families.get(props.get("family_ref")), "manufacturer": None,
+            header = {"kind": "curated_core", "family": self._curated_families.get(props.get("family_ref")), "family_subtype": None,
+                      "manufacturer": None,
                       "shape": None}
             for name, fields in (("effective_parameters", _EFFECTIVE), ("winding_window", _WINDOW)):
                 found = {k: props[k] for k in fields if props.get(k)}
@@ -257,7 +258,9 @@ class DesignView:
             is_part = rec["id"].startswith("core.mas-part-")
             shape = self._shapes.get(mas.get("shape_ref")) if is_part else rec
             smas = shape["extensions"]["aipe.mas"] if shape else {}
-            header = {"kind": "part" if is_part else "shape", "family": smas.get("family"), "manufacturer": mas.get("manufacturer"),
+            # family_subtype: the MAS value of the shape, uninterpreted (its meaning is defined per family by the upstream model)
+            header = {"kind": "part" if is_part else "shape", "family": smas.get("family"), "family_subtype": smas.get("family_subtype"),
+                      "manufacturer": mas.get("manufacturer"),
                       "shape": {"id": shape["id"], "name": shape["name"]} if is_part and shape else None}
             q["effective_parameters"] = _missing("the source (MAS) publishes no effective area, length or volume for its cores; they are not "
                                                  "derived here - compute them from 'dimensions' in the design tool")
@@ -265,7 +268,8 @@ class DesignView:
             q["mass"] = _missing("the source (MAS) publishes no core mass")
             nominal, ranges = dict(smas.get("dimensions_nominal_m") or {}), smas.get("dimensions_range_m") or {}
             # MAS gives the angle of PM shapes as a nominal "dimension"; the records keep it in the metre-named map
-            angles = {k: nominal.pop(k) for k in ANGLE_NAMES if k in nominal}
+            # records since importer 0.5.0 keep angles in angles_deg; older data stores had them among the nominal lengths
+            angles = dict(smas.get("angles_deg") or {}) | {k: nominal.pop(k) for k in ANGLE_NAMES if k in nominal}
             if not nominal and not ranges:
                 q["dimensions"] = _missing("no dimensions are stored for this shape")
             else:
@@ -326,7 +330,8 @@ class DesignView:
     def _core_row(self, rec: dict[str, Any]) -> dict[str, Any]:
         header, quantities = self._core_quantities(rec)
         return {"id": rec["id"], "name": rec["name"], "part_number": rec["properties"].get("part_number"), "kind": header["kind"],
-                "family": header["family"], "manufacturer": header["manufacturer"], "source_id": rec["_source"],
+                "family": header["family"], "family_subtype": header["family_subtype"], "manufacturer": header["manufacturer"],
+                "source_id": rec["_source"],
                 "dimension_names": quantities["dimensions"].get("names", []), "nominal_dimension_names": quantities["dimensions"].get("nominal_names", []),
                 "status": {k: v["status"] for k, v in quantities.items()},
                 "uses": {k: v["complete"] for k, v in _uses(quantities, CORE_USES).items()}}

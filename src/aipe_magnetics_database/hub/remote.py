@@ -83,6 +83,26 @@ class HubRelease:
                            license=meta.get("license", "NOASSERTION"), source_id=path.split("/")[2] if path.startswith("normalized/") else None,
                            filename=Path(path).name)
 
+    def differences(self, data_root: str | Path) -> list[str]:
+        """Published ``normalized/`` files whose copy in the data store has other content than the recorded release.
+
+        The data store can be ahead of the published release (records regenerated after the publication). Files that the
+        data store does not hold (large sidecars kept only on Hugging Face) are not compared."""
+        import hashlib
+        root = Path(data_root) / "normalized"
+        directories = {}
+        for index in sorted(root.glob("*/index.json")):
+            directories[json.loads(index.read_text(encoding="utf-8"))["source_id"]] = index.parent
+        out = []
+        for path, meta in sorted(self.files.items()):
+            parts = path.split("/", 3)
+            if len(parts) != 4 or parts[0] != "normalized" or parts[2] not in directories:
+                continue
+            local = directories[parts[2]] / parts[3]
+            if local.is_file() and hashlib.sha256(local.read_bytes()).hexdigest() != meta["sha256"]:
+                out.append(path)
+        return out
+
     def status(self) -> dict[str, Any]:
         return {k: self.release.get(k) for k in ("repo_id", "revision", "commit", "published_at", "release_id", "pull_request", "layout")} | {
             "files": len(self.files), "bytes": sum(m["size"] for m in self.files.values()),

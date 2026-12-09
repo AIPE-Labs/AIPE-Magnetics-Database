@@ -418,12 +418,25 @@ def _table_records(row: dict[str, Any], adv: dict[str, Any] | None, line: int, m
 # -------------------------------------------------------------------------------------------------
 # shapes and cores
 # -------------------------------------------------------------------------------------------------
+# Version of the importer of the MAS shape shard, written into the shape records as ``provenance.tool.version``. It
+# differs from ``ingest.common.IMPORTER_VERSION`` because only this shard was regenerated when ``family_subtype`` and
+# ``angles_deg`` were added (0.5.0): the pinned ``advanced_core_materials.ndjson`` Git LFS object is no longer served
+# upstream, so the full MAS import cannot be re-run and the other MAS records keep the version that produced them.
+SHAPES_IMPORTER_VERSION = "0.5.0"
+# entries of the upstream ``dimensions`` object that are angles in degrees, not lengths in metres
+ANGLE_DIMENSIONS = ("alpha",)
+
+
 def shape_record(row: dict[str, Any], line: int, summary: ImportSummary) -> dict[str, Any]:
     ranges: dict[str, dict[str, float]] = {}
     inverted: dict[str, dict[str, float]] = {}
     nominal: dict[str, float] = {}
+    angles: dict[str, float] = {}
     for key, dim in (row.get("dimensions") or {}).items():
         lo, hi = dim.get("minimum"), dim.get("maximum")
+        if key in ANGLE_DIMENSIONS and finite(dim.get("nominal")) and not finite(lo) and not finite(hi):
+            angles[key] = dim["nominal"]  # an angle given as a nominal value: kept apart from the maps named for metres
+            continue
         if finite(dim.get("nominal")):
             nominal[key] = dim["nominal"]
         entry = {}
@@ -442,11 +455,15 @@ def shape_record(row: dict[str, Any], line: int, summary: ImportSummary) -> dict
                            "shape_type": row.get("type"), "dimensions_range_m": ranges}
     if nominal:
         ext["dimensions_nominal_m"] = nominal
+    if angles:
+        ext["angles_deg"] = angles
+    if row.get("familySubtype") is not None:
+        ext["family_subtype"] = row["familySubtype"]  # as MAS states it; its meaning is defined per family by the upstream model
     if inverted:
         ext["inconsistent_dimension_ranges_m"] = inverted
         flags.append("upstream_dimension_range_inverted")
         summary.flag("shape_dimension_range_inverted")
-    unmapped = sorted(set(row) - {"name", "family", "aliases", "magneticCircuit", "type", "dimensions"})
+    unmapped = sorted(set(row) - {"name", "family", "familySubtype", "aliases", "magneticCircuit", "type", "dimensions"})
     ext["unmapped_fields"] = unmapped
     record = {"schema_version": "0.2.0", "id": f"core.mas-shape-{line:05d}", "kind": "core_geometry", "name": row["name"], "synthetic": False,
               "license": LICENSE,
@@ -457,9 +474,11 @@ def shape_record(row: dict[str, Any], line: int, summary: ImportSummary) -> dict
                                     "Third-party core dimensions, not independently verified.", COMMIT_TIME, LICENSE,
                                     locator=f"data/core_shapes.ndjson:L{line}", url=_blob_url("data/core_shapes.ndjson", line), version=COMMIT)],
               "quality": {"status": "normalized", "flags": sorted(flags)}, "dataset_ref": "dataset.mas-core-shapes",
-              "provenance": {"activity": "normalize_mas_core_shapes", "source_commit": COMMIT, "tool": importer_attribution("mas"),
+              "provenance": {"activity": "normalize_mas_core_shapes", "source_commit": COMMIT,
+                             "tool": importer_attribution("mas", SHAPES_IMPORTER_VERSION),
                              "normalization": "Original tolerance bounds in metres represented as dimension ranges; no midpoints inferred; "
-                                              "upstream nominal values kept separately; no effective parameters derived."},
+                                              "upstream nominal values kept separately; angles in degrees and the family subtype kept as "
+                                              "published; no effective parameters derived."},
               "extensions": {"aipe.mas": ext, "aipe.data": {"data_class": "manufacturer_datasheet", "source_id": SOURCE_ID}}}
     return validated(record)
 
@@ -585,4 +604,38 @@ def run(output_root: Path, *, local_dir: str | Path | None = None, allow_downloa
     return finish_source(writer, summary, shard_files, dataset_files)
 
 
-__all__ = ["COMMIT", "LICENSE", "RAW_FILES", "SOURCE_ID", "material_id", "run"]
+def run_shapes(output_root: Path, *, local_dir: str | Path | None = None, allow_download: bool = False, cache: Any = None) -> list[str]:
+    """Regenerate only the shape shard (``shapes/shapes-*.jsonl``) from the pinned ``data/core_shapes.ndjson``.
+
+    The full import (:func:`run`) needs ``advanced_core_materials.ndjson``, whose pinned Git LFS object is no longer served
+    upstream; the shapes file is, and is verified by SHA-256 like every input. Record ids, shard names and the source
+    index do not change. Returns the shard files written, relative to the source directory."""
+    shapes_file = [f for f in RAW_FILES if f.name == "data/core_shapes.ndjson"]
+    paths = obtain(SOURCE_ID, shapes_file, local_dir=local_dir, allow_download=allow_download, cache=cache, commit=COMMIT)
+    summary = ImportSummary(SOURCE_ID, COMMIT, LICENSE, "permitted (Apache-2.0; upstream values originate from manufacturer datasheets)")
+    writer = SourceWriter(Path(output_root) / DIRECTORY, summary)
+    shapes = [shape_record(row, line, summary) for line, row in enumerate(read_jsonl(paths["data/core_shapes.ndjson"]), 1)]
+    return writer.shards(shapes, "shapes", "shapes", 500)
+
+
+def main(argv: list[str] | None = None) -> int:
+    import argparse
+    parser = argparse.ArgumentParser(prog="python -m aipe_magnetics_database.ingest.sources.mas",
+                                     description="Regenerate the MAS shape shard from the pinned upstream shapes file (checkout only).")
+    parser.add_argument("command", choices=["shapes"])
+    parser.add_argument("--local", help="directory holding data/core_shapes.ndjson (verified by SHA-256)")
+    parser.add_argument("--allow-download", action="store_true", help="download the pinned file into the cache (SHA-256 verified)")
+    parser.add_argument("--output", help="normalized/ directory to write into (default: the checkout's data/normalized)")
+    args = parser.parse_args(argv)
+    from aipe_magnetics_database.ingest.pipeline import repository_root
+    output = Path(args.output) if args.output else repository_root() / "data" / "normalized"
+    for name in run_shapes(output, local_dir=args.local, allow_download=args.allow_download):
+        print(name)
+    return 0
+
+
+__all__ = ["ANGLE_DIMENSIONS", "COMMIT", "LICENSE", "RAW_FILES", "SHAPES_IMPORTER_VERSION", "SOURCE_ID", "material_id", "run", "run_shapes"]
+
+
+if __name__ == "__main__":  # pragma: no cover
+    raise SystemExit(main())
