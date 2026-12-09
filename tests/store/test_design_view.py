@@ -172,3 +172,12 @@ def test_pm_angle_is_stored_as_an_angle():
     pm = [api.get_core(r["id"])["extensions"]["aipe.mas"] for r in api.list_core_views(family="pm", kind="shapes", limit=None)]
     assert sorted(x["angles_deg"]["alpha"] for x in pm) == [90, 90, 120, 120, 120]
     assert not any("alpha" in (x.get("dimensions_nominal_m") or {}) for x in pm)
+
+
+def test_null_subtype_means_the_answering_record_gives_none():
+    by_name = api.core_view("PM 87/70")  # the curated record answers and declares no MAS shape: nothing is matched by name
+    assert by_name["id"] == "core.tdk-pm87-70" and by_name["family_subtype"] is None
+    shape = by_name["answered_by"]["also_matches"][0]
+    assert shape == "core.mas-shape-00225" and api.core_view(shape)["family_subtype"] == "2"
+    curated = api.list_core_views(kind="curated")
+    assert all(r["family_subtype"] is None for r in curated)

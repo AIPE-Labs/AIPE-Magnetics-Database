@@ -118,6 +118,13 @@ variants when it computes effective parameters. MAS gives one for 111 shapes: `r
 `ur` 15 (1 to 4), `efd` 6 (1, 2) and `pm` 5 (1, 2). A part has the subtype of its shape. Its provenance is that of the
 shape record (same upstream file and line as the dimensions). It is not repeated inside `quantities.dimensions`.
 
+`null` means that the record which answered gives no subtype, not that the core has none. A part gets the subtype
+through the explicit shape reference in its record (all 1,507 parts of the five families have one). A curated core
+declares no MAS shape, so it is `null`, and nothing is matched by name. One case exists today: `core_view("PM 87/70")`
+resolves to the curated record `core.tdk-pm87-70` (`family_subtype: null`), while the MAS shape of the same name,
+`core.mas-shape-00225`, has subtype `2`. `answered_by.also_matches` names that shape; ask for it by id to read the
+subtype. The MAS shape record is the place where a subtype is stated.
+
 The five MAS PM shapes carry an angle `alpha` (120 degrees for three, 90 for two) in their upstream dimensions. Since
 0.5.0 the records keep it in `angles_deg`, not in the map named `dimensions_nominal_m`; the view reports it as
 `dimensions.angles_deg`, as before. MAS publishes
