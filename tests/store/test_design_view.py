@@ -144,3 +144,40 @@ def test_angles_of_pm_shapes_are_not_reported_as_lengths():
     dims = api.core_view("core.mas-shape-00225")["quantities"]["dimensions"]  # PM 87/70
     assert dims["angles_deg"] == {"alpha": 90} and "alpha" not in dims["nominal"] and "alpha" not in dims["names"]
     assert dims["unit"] == "m" and all(0 < v < 1 for bounds in dims["tolerance_range"].values() for v in bounds.values())
+
+
+def test_family_subtype_is_kept_as_mas_states_it_and_shown_in_one_place():
+    import collections
+    seen = collections.defaultdict(set)
+    shapes = api.list_core_views(kind="shapes", limit=None)
+    for row in shapes:
+        if row["family_subtype"] is not None:
+            seen[row["family"]].add(row["family_subtype"])
+    assert {k: sorted(v) for k, v in seen.items()} == {"rm": ["1", "2", "3", "4"], "p": ["1", "2", "3", "4"], "ur": ["1", "2", "3", "4"],
+                                                      "efd": ["1", "2"], "pm": ["1", "2"]}
+    assert sum(r["family_subtype"] is not None for r in shapes) == 111
+    rm = api.core_view("core.mas-shape-00023")
+    record = api.get_core("core.mas-shape-00023")["extensions"]["aipe.mas"]
+    assert rm["family"] == "rm" and rm["family_subtype"] == record["family_subtype"] and isinstance(rm["family_subtype"], str)
+    assert "family_subtype" not in rm["quantities"]["dimensions"] and record["unmapped_fields"] == []
+    assert api.core_view("core.mas-shape-00142")["family_subtype"] is None  # E 100/60/28: MAS gives no subtype
+    assert api.core_view("core.tdk-e65-32-27")["family_subtype"] is None
+    part = api.list_core_views(family="rm", kind="parts", limit=1)[0]  # a part takes the subtype of its shape
+    assert part["family_subtype"] == api.core_view(api.core_view(part["id"])["shape"]["id"])["family_subtype"] is not None
+
+
+def test_pm_angle_is_stored_as_an_angle():
+    record = api.get_core("core.mas-shape-00225")["extensions"]["aipe.mas"]  # PM 87/70
+    assert record["angles_deg"] == {"alpha": 90} and "dimensions_nominal_m" not in record
+    pm = [api.get_core(r["id"])["extensions"]["aipe.mas"] for r in api.list_core_views(family="pm", kind="shapes", limit=None)]
+    assert sorted(x["angles_deg"]["alpha"] for x in pm) == [90, 90, 120, 120, 120]
+    assert not any("alpha" in (x.get("dimensions_nominal_m") or {}) for x in pm)
+
+
+def test_null_subtype_means_the_answering_record_gives_none():
+    by_name = api.core_view("PM 87/70")  # the curated record answers and declares no MAS shape: nothing is matched by name
+    assert by_name["id"] == "core.tdk-pm87-70" and by_name["family_subtype"] is None
+    shape = by_name["answered_by"]["also_matches"][0]
+    assert shape == "core.mas-shape-00225" and api.core_view(shape)["family_subtype"] == "2"
+    curated = api.list_core_views(kind="curated")
+    assert all(r["family_subtype"] is None for r in curated)

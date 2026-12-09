@@ -46,5 +46,11 @@ that regenerates the data. A package release that leaves importer output unchang
 change to committed records or to the files published on Hugging Face, and the byte-identical re-import check keeps
 passing. The Hugging Face release manifests still name the package version and commit that built the release.
 
+Two importer versions coexist since 0.5.0. The 2,294 MAS shape records carry `0.5.0`
+(`ingest.sources.mas.SHAPES_IMPORTER_VERSION`): that shard was regenerated from the pinned `data/core_shapes.ndjson` to
+keep the upstream `familySubtype` and to store angles apart from lengths. Every other record keeps `0.3.0`, because the
+rest of the MAS import cannot be re-run: its pinned `advanced_core_materials.ndjson` Git LFS object is no longer served
+upstream. `python -m aipe_magnetics_database.ingest.sources.mas shapes --allow-download` regenerates the shape shard.
+
 The curated catalogue (`tools/build_catalog.py`) likewise states the tool version of its transcription
 (`CATALOG_TOOL_VERSION`); the script reproduces the committed records byte for byte.

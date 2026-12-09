@@ -86,7 +86,7 @@ connectors:
       - "Local stdio transport; no network listener, no API keys, no cloud services."
       - "Read-only tools; the server never writes files or executes repository content."
 quickstart:
-  install: 'python -m pip install "aipe-magnetics-database[mcp]==0.4.2"'
+  install: 'python -m pip install "aipe-magnetics-database[mcp]==0.5.0"'
   requires: ['python>=3.10']
   self_test: aipe-magnetics-db-mcp --self-test
   first_command: 'aipe-magnetics-db measurements find --material "TDK N87" --quantity core_loss -f "100 kHz" -t "90 degC"'
@@ -96,7 +96,7 @@ quickstart:
   entry_points:
     - {kind: explorer, url: 'https://aipe-labs.github.io/AIPE-Magnetics-Database/'}
     - {kind: dataset, url: 'https://huggingface.co/datasets/AIPE-Labs/AIPE-Magnetics-Dataset'}
-    - {kind: documentation, url: 'https://github.com/AIPE-Labs/AIPE-Magnetics-Database/blob/v0.4.2/docs/api.md'}
+    - {kind: documentation, url: 'https://github.com/AIPE-Labs/AIPE-Magnetics-Database/blob/v0.5.0/docs/api.md'}
 tasks:
   - task: Look up a magnetic material or core and read its stored properties with units, source and licence
     capability: magnetics-material-lookup
@@ -142,7 +142,7 @@ documentation:
   - LICENSING.md
 extensions:
   aipe.magnetics:
-    package: aipe-magnetics-database 0.4.2
+    package: aipe-magnetics-database 0.5.0
     python: ">=3.10"
     runtime_requirements:
       required: [numpy, pydantic, jsonschema, referencing]

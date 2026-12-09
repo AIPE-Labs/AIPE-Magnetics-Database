@@ -103,6 +103,14 @@ aipe-magnetics-db hub status
 published file; it is bundled into the wheel. `aipe-magnetics-db quality` compares GitHub's normalised files with it
 (`hub_consistency`).
 
+## Repository ahead of the published release
+
+`data/huggingface.json` names the published release (`2cca63a2`). Since package version 0.5.0 five files of the data
+store differ from it: `normalized/v0.2/openmagnetics_mas/shapes/shapes-001.jsonl` to `shapes-005.jsonl` (the MAS shape
+shard, regenerated to keep `family_subtype` and `angles_deg`). The published release keeps the earlier shard until the
+next manual publication. `aipe-magnetics-db hub status` computes this: `identical_to_data_store` and
+`files_differing_from_data_store`. Table downloads are not affected (shapes have no tables).
+
 ## Reading published data
 
 Bundled data work offline as before. A table that is only on Hugging Face (the 29,741-row variable-temperature table

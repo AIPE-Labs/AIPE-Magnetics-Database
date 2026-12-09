@@ -1,6 +1,6 @@
 {
   "name": "aipe-magnetics-database",
-  "version": "0.4.2",
+  "version": "0.5.0",
   "description": "Magnetic data expert: standardised material, core-geometry and measurement data with provenance and licences, served read-only by the aipe-magnetics-database Python package through its local MCP server.",
   "author": {
     "name": "Fulong Li",

@@ -1,6 +1,30 @@
 # Changelog
 
 
+## 0.5.0
+
+Tag `v0.5.0`, created by the release workflow and published on PyPI. A data and interface addition: the MAS shape
+records are regenerated; nothing else in the data changes.
+
+- **`family_subtype` of MAS core shapes.** The upstream field `familySubtype`, dropped by the importer until now, is
+  kept in `extensions["aipe.mas"]["family_subtype"]` exactly as MAS states it (a string) for the 111 shapes that have
+  one: `rm` 45, `p` 40, `ur` 15, `efd` 6, `pm` 5. `core_view` returns it at the top level next to `family` and
+  `list_core_views` as a column; a part has the subtype of its shape. It is not interpreted: its meaning is defined per
+  family by the upstream model. A design tool needs it to compute the effective parameters of RM cores.
+- **Correction: the PM angle moves between two maps of the record.** For the five MAS PM shapes the angle `alpha`
+  (120 or 90 degrees) was stored in `extensions["aipe.mas"]["dimensions_nominal_m"]`, a map named for metres. It is now
+  in `extensions["aipe.mas"]["angles_deg"]`. A reader that took `alpha` from `dimensions_nominal_m` must read
+  `angles_deg["alpha"]`; the design view already reported it as `dimensions.angles_deg` and is unchanged.
+- **Two importer versions coexist.** The 2,294 MAS shape records now carry `provenance.tool.version` `0.5.0`; every
+  other record keeps `0.3.0`. Only the shape shard could be regenerated, from the pinned `data/core_shapes.ndjson`
+  (SHA-256 verified; `python -m aipe_magnetics_database.ingest.sources.mas shapes`): the rest of the MAS import cannot
+  be re-run because its pinned `advanced_core_materials.ndjson` Git LFS object is no longer served upstream. Record ids,
+  shard names and the source index are unchanged.
+- **Hugging Face.** Nothing was published. The repository is now ahead of release `2cca63a2` in five files (the MAS
+  shape shard); `aipe-magnetics-db hub status` reports `identical_to_data_store: false` and lists them
+  ([docs/huggingface.md](docs/huggingface.md)). A manual publication brings the two back in line.
+- No schema, data-standard or design-view version changes: the additions are optional fields.
+
 ## 0.4.2
 
 Tag `v0.4.2`, created by the release workflow and published on PyPI. Manifest and documentation only: no data record,
